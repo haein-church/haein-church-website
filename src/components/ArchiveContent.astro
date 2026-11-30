@@ -5,14 +5,14 @@ interface Props { record: ArchiveRecord }
 const {record}=Astro.props;
 const source=videoSources[record.key as keyof typeof videoSources];
 ---
-{source && <aside class="video-sources" aria-label="원본 영상 연결">
+{source && (source.savedVideoLinks.length>0 || source.bandPosts.length>0) && <aside class="video-sources" aria-label="원본 영상 연결">
   <h2>영상 보기</h2>
   {source.savedVideoLinks.length>0 && <div class="source-buttons">{source.savedVideoLinks.map(file=><a href={file.url} target="_blank" rel="noopener noreferrer">{file.label} ↗</a>)}</div>}
-  {source.bandPosts.length>0 ? <>
+  {source.bandPosts.length>0 && <>
     <p>아래 버튼을 누르면 영상이 올라온 Band 원본 게시글이 열립니다.</p>
     <div class="source-buttons">{source.bandPosts.map((url,index)=><a href={url} target="_blank" rel="noopener noreferrer">Band에서 영상 보기{source.bandPosts.length>1?' '+(index+1):''} ↗</a>)}</div>
     <small>Band 로그인 또는 해당 밴드 가입이 필요할 수 있습니다.</small>
-  </> : <><p>기존 게시글에서 영상의 원본 연결을 확인할 수 있습니다.</p><a href={source.onmamPost} target="_blank" rel="noopener noreferrer">기존 게시글 열기 ↗</a></>}
+  </>}
 </aside>}
 <div class="original-content" data-record-body={record.key} set:html={record.html} />
 <div data-record-media={record.key}></div>
