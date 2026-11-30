@@ -27,10 +27,14 @@ import { hiddenKeys } from './hidden-records';
 // Links to the old Onmam site are removed from displayed content so the site keeps working after Onmam is cancelled.
 // The link text is kept as plain text.
 const stripOnmamLinks = (html: string) => html.replace(/<a\b[^>]*\bhref=["']https?:\/\/[^"']*onmam\.com[^"']*["'][^>]*>([\s\S]*?)<\/a>/gi, '$1');
+// Post 55 (6572969) contains a copied block of the old Onmam site menu and an Onmam address in the text. Remove them.
+const removeCopiedOnmamMenu = (html: string) => html
+  .replace(/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?해인교회 전체메뉴(?:(?!<\/a>)[\s\S])*?haein-church\.onmam\.com[\s\S]*?<\/a>/g, '')
+  .replace(/밴드와 홈페이지 (?:<a [^>]*>)?http:\/\/haein-church\.onmam\.com\/m를(?:<\/a>)? 통해서/g, '밴드와 홈페이지를 통해서');
 export const records = contentRecords.filter(record=>!hiddenKeys.has(record.key)).map(record=>{
  const group=groups.find(group=>group.children.some(item=>item.kind===(record.kind==='page'?'page':'board')&&item.id===(record.boardId??record.id)));
  const item=group?.children.find(item=>item.kind===(record.kind==='page'?'page':'board')&&item.id===(record.boardId??record.id));
- return {...record,html:stripOnmamLinks(record.html),group:group?.name??record.group,boardName:record.kind==='post'?(item?.name??record.boardName):record.boardName};
+ return {...record,html:stripOnmamLinks(removeCopiedOnmamMenu(record.html)),group:group?.name??record.group,boardName:record.kind==='post'?(item?.name??record.boardName):record.boardName};
 });
 export const boards = groups.flatMap(g => g.children).filter(i => i.kind === 'board');
 export const pages = records.filter(r => r.kind === 'page');
