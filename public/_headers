@@ -1,2 +1,11 @@
-/*
+/admin/*
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/login*
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/membership*
+  X-Robots-Tag: noindex, nofollow, noarchive
+
+/join*
   X-Robots-Tag: noindex, nofollow, noarchive
