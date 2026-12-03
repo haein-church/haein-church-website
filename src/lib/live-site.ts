@@ -19,7 +19,7 @@ async function media(target:HTMLElement,files:any[]){target.replaceChildren();fo
  else if(mime.startsWith('audio/')||/\.(mp3|m4a|wav)$/i.test(file.url)){const audio=node('audio');audio.src=url;audio.controls=true;audio.preload='metadata';wrap.append(audio);}
  else{const link=node('a',(file.name??'첨부파일')+' · 열기·다운로드 ↗');link.href=url;link.target='_blank';link.rel='noopener';wrap.append(link);}target.append(wrap);
  }}
-async function slides(items:Slide[]){const container=document.getElementById('hero-slides');if(!container)return;const visible=items.filter(slide=>slide.active&&slide.url);if(!visible.length)return;const staticHero=document.querySelector<HTMLElement>('.hero-slider');if(staticHero)staticHero.hidden=true;container.hidden=false;let index=0,renderId=0;
+async function slides(items:Slide[]){const container=document.getElementById('hero-slides');if(!container)return;const visible=items.filter(slide=>slide.active&&slide.url);if(!visible.length)return;const staticHero=document.querySelector<HTMLElement>('.hero-slider');if(staticHero){await renderStaticHero(staticHero,visible);return;}container.hidden=false;let index=0,renderId=0;
  const stage=node('div');stage.className='slide-stage';const caption=node('div');caption.className='slide-caption';const controls=node('div');controls.className='slide-controls';const previous=node('button','← 이전'),next=node('button','다음 →'),position=node('span');previous.type=next.type='button';controls.append(previous,position,next);container.replaceChildren(stage,caption,controls);
  async function show(){const id=++renderId;const slide=visible[index],url=await resolveMediaUrl(slide.url);if(id!==renderId||!url)return;const element=slide.type==='video'?node('video'):node('img');element.src=url;if(element instanceof HTMLVideoElement){element.controls=true;element.preload='metadata';element.playsInline=true;}else{element.alt=slide.title;element.loading=index===0?'eager':'lazy';}stage.replaceChildren(element);caption.replaceChildren(node('h2',slide.title));if(slide.description)caption.append(node('p',slide.description));const href=safeLink(slide.link??'');if(href){const link=node('a','자세히 보기 →');link.href=href;caption.append(link);}position.textContent=`${index+1} / ${visible.length}`;controls.hidden=visible.length<2;}
  previous.addEventListener('click',()=>{index=(index+visible.length-1)%visible.length;show();});next.addEventListener('click',()=>{index=(index+1)%visible.length;show();});await show();
@@ -42,3 +42,26 @@ async function initialize(){const client=await membershipClient();if(!client){do
  }catch{/* The preserved static archive remains readable during a temporary connection failure. */}
 }
 initialize();
+
+// 관리자 슬라이드를 원래 대표 슬라이더(사진 가득 + 문구 옆) 화면에 채운다.
+async function renderStaticHero(hero:HTMLElement,items:Slide[]){
+  const track=hero.querySelector('.slider-track');
+  const dots=Array.from(hero.querySelectorAll<HTMLElement>('[data-goto]'));
+  const articles=Array.from(hero.querySelectorAll<HTMLElement>('.slide'));
+  if(!track||!articles.length)return;
+  while(articles.length<items.length){const clone=articles[0].cloneNode(true) as HTMLElement;track.appendChild(clone);articles.push(clone);}
+  for(let i=0;i<articles.length;i++){
+    const article=articles[i],item=items[i];
+    if(!item){article.hidden=true;article.classList.remove('is-active');continue;}
+    article.hidden=i!==0;
+    const img=article.querySelector<HTMLImageElement>('img.slide-art');
+    if(img){const url=await resolveMediaUrl(item.url);if(url)img.src=url;img.alt=item.title;}
+    const quote=article.querySelector('blockquote.scripture');
+    if(quote){quote.replaceChildren(...(item.description||'').split('\n').map(line=>{const span=document.createElement('span');span.textContent=line;return span;}));}
+    const ref=article.querySelector('.slide-ref');
+    if(ref)ref.textContent=item.title;
+    if(dots[i])dots[i].parentElement!.hidden=false;
+  }
+  for(let i=items.length;i<dots.length;i++)dots[i].parentElement!.hidden=true;
+  hero.hidden=false;
+}
