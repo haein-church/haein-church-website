@@ -50,3 +50,14 @@ const path = Astro.url.pathname;
  }
  @media(max-width:380px){.account a{font-size:.7rem}.brand>small{font-size:.58rem}}
 </style>
+<!-- MENU-CONTRAST -->
+<style is:global>
+  /* 밝은 사진 위에서도 메뉴 글자가 보이도록 그림자 처리 */
+  .site-header .brand small,
+  .site-header .account a,
+  .site-header .primary summary,
+  .site-header .primary a {
+    text-shadow: 0 1px 3px rgba(0,0,0,.65), 0 0 8px rgba(0,0,0,.35);
+    font-weight: 600;
+  }
+</style>
