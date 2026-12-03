@@ -83,7 +83,7 @@ import slides from '../data/hero-slides.json';
   .slide[hidden]{display:none}
   .slide.is-active{display:flex;animation:slideFade .8s ease}
   @keyframes slideFade{from{opacity:0}to{opacity:1}}
-  .slide-art{position:absolute;inset:0 auto 0 0;width:49%;height:100%;object-fit:cover;object-position:center 55%}
+  .slide-art{position:absolute;inset:0 auto 0 0;width:49%;height:100%;object-fit:contain;object-position:center center;background:#fbfaf5}
   .slide::after{content:"";position:absolute;inset:0 auto 0 44%;width:6%;background:linear-gradient(90deg,#fbfaf500,#fbfaf5);pointer-events:none}
   .slide-text{position:relative;z-index:1;width:100%;margin:0 auto;padding:1.4rem 3.5vw 4rem 52%;text-align:center}
   .scripture{font-family:Georgia,'Batang','바탕',serif;font-size:clamp(1.05rem,1.3vw,1.5rem);font-weight:500;letter-spacing:-.035em;line-height:1.6;margin:auto;word-break:keep-all;text-wrap:pretty}
@@ -101,7 +101,7 @@ import slides from '../data/hero-slides.json';
     .slider-track{min-height:0}
     .slide{position:relative;inset:auto;display:block}
     .slide.is-active{display:block}
-    .slide-art{position:relative;inset:auto;display:block;width:100%;height:clamp(210px,60vw,280px);object-position:center 45%}
+    .slide-art{position:relative;inset:auto;display:block;width:100%;height:clamp(210px,60vw,280px);object-fit:contain;object-position:center center;background:#fbfaf5}
     .slide::after{display:none}
     .slide-text{min-height:310px;padding:1.2rem 1rem 5rem}
     .scripture{max-width:100%;font-size:1.05rem;line-height:1.85}
