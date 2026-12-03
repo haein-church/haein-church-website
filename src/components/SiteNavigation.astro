@@ -61,10 +61,13 @@ const path = Astro.url.pathname;
     font-weight: 600;
   }
 
-  /* 홈 화면 상단 메뉴 뒤에 어두운 반투명 배경을 깔아 흰 글씨가 잘 보이게 함 */
-  body.overlay-header .site-header{background:linear-gradient(180deg,rgba(22,48,66,.82),rgba(22,48,66,.45))!important;border-bottom:none!important}
+  /* 홈 화면 상단 메뉴 글씨를 진한 남색으로 (배경은 바꾸지 않음) */
   body.overlay-header .site-header .brand small,
   body.overlay-header .site-header .account a,
   body.overlay-header .site-header .primary summary,
-  body.overlay-header .site-header .primary a{color:#ffffff!important}
+  body.overlay-header .site-header .primary a {
+    color:#0f2233!important;
+    text-shadow:none!important;
+    font-weight:700!important;
+  }
 </style>
