@@ -6,12 +6,12 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "40ca54fc87e7574ef3997fc9fdc3743f585f1d19c99daef6f75f1eedb022a89e",
+      "sha256": "254ae7ce3a2767dd79bf0feb567856e163e992f0af56872379676ed41fba8740",
       "bytes": 7005,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
         "date": "2026-12-03",
-        "reason": "Owner requested hero scripture size reduction and photo shown uncropped (object-fit contain). Image and text order unchanged."
+        "reason": "Owner requested larger photo area (60% width, uncropped). Scripture panel moved right."
       }
     },
     {
