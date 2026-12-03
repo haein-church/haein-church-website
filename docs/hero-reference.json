@@ -6,12 +6,12 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "8d993e7285150be1d20409ccb00466684aa48d8d4798a315e3a120aa401dab98",
+      "sha256": "be013b725f30d8145672843a5cfac047110f9968fb65962f5620d83a6a716190",
       "bytes": 7005,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
         "date": "2026-12-03",
-        "reason": "Owner requested photo at 2/3 width and scripture at 1/3 width."
+        "reason": "Owner: photo fills its frame (cover), menu on a solid light band with dark text."
       }
     },
     {
