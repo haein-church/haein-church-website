@@ -16,18 +16,18 @@ const { title = '해인교회', overlayHeader = false } = Astro.props;
    .live-page{max-width:1000px;margin:auto;padding:3rem 1.5rem 5rem}.live-body{white-space:pre-wrap;line-height:1.9;margin:1.5rem 0}.live-media{margin:1.5rem 0}.live-media img,.live-media video{display:block;max-width:100%;max-height:650px;margin:1rem auto}.live-media audio{max-width:100%}.live-media a,.live-menu-link{display:block;color:#245d89;padding:.8rem;background:#f2f6fa;border-radius:5px;margin:.6rem 0}.live-new-posts{list-style:none;margin-bottom:2rem}.live-new-posts a{display:block;padding:1rem;border-bottom:1px solid #dce5ed;color:#315c7c}
    *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}body{font-family:'맑은 고딕',system-ui,sans-serif;color:#26364a;background:#fff}a{color:inherit;text-decoration:none}img{max-width:100%}button,input,select,textarea{font:inherit}a,button,summary,input{touch-action:manipulation}:focus-visible{outline:3px solid #ae7939;outline-offset:4px}main{min-height:40vh}body{overflow-wrap:break-word}[hidden]{display:none!important}
    main,section,article,.board-grid>*{min-width:0}
-   .overlay-header .site-header{position:absolute;top:0;left:0;right:0;background:linear-gradient(180deg,rgba(12,26,30,.55) 0%,rgba(12,26,30,0) 100%);border-bottom:0}
+   .overlay-header .site-header{position:relative;top:auto;left:auto;right:auto;background:#fbfaf5;border-bottom:1px solid #e3ddd0}
    .overlay-header .brand,.overlay-header .brand small,.overlay-header .account a,.overlay-header .nav-group summary{color:#fff!important;text-shadow:0 1px 10px rgba(0,0,0,.6)}
    .overlay-header .brand img{background:#fff;border-radius:6px;padding:.4rem .6rem;width:auto;height:auto;max-width:220px}
    .overlay-header .submenu,.overlay-header .submenu a{color:#26364a!important;text-shadow:none}
    .overlay-header .nav-group summary span{color:#fff}
-   .overlay-header .hero-slider .slider-track{min-height:100vh;min-height:100svh}
+   .overlay-header .hero-slider .slider-track{min-height:clamp(320px,52vw,720px)}
    .overlay-header .hero-slider{margin-top:0}
    @media(max-width:700px){input,select,textarea{font-size:16px}.board-nav a,.church-wrap nav a,.pagination a{display:inline-flex;align-items:center;justify-content:center;min-height:44px}.board-meta{gap:.8rem;flex-wrap:wrap}.footer-inner nav a{display:inline-flex;align-items:center;min-height:44px}.article-header h1,.church-heading h1,.page-heading h1{font-size:clamp(1.5rem,6vw,2rem)}.original-content iframe,.original-content video,.original-content audio{max-width:100%}}
   
   /* 사진 전용 슬라이드: 문구 없이 사진 전체를 보여준다. */
   .slide.photo-only{position:relative;inset:auto;height:auto}
-  .slide.photo-only .slide-art{position:relative;inset:auto;width:100%!important;max-width:100%;height:100%!important;min-height:clamp(320px,42vw,560px);object-fit:contain;display:block}
+  .slide.photo-only .slide-art{position:relative;inset:auto;width:100%!important;max-width:100%;height:auto!important;min-height:clamp(240px,42vw,560px);object-fit:contain;display:block}
   .slide.photo-only .slide-fill{display:none!important}
   .slide.photo-only::after{display:none}
   .slide.photo-only .slide-text{display:none}
