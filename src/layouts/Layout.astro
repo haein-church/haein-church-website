@@ -32,7 +32,7 @@ const { title = '해인교회', overlayHeader = false } = Astro.props;
   .slide.photo-only::after{display:none}
   .slide.photo-only .slide-text{display:none}
   .original-content img{height:auto}
-  .slider-track:has(.slide.photo-only:not([hidden])){min-height:0}
+  /* (제거) 슬라이드가 바뀔 때 대표 영역 높이가 0이 되어 화면이 아래로 튀던 규칙 */
 </style>
  </head>
  <body class:list={{'overlay-header': overlayHeader}}>
