@@ -13,7 +13,8 @@
     "preview": "npm run build && wrangler dev",
     "astro": "astro",
     "generate-types": "wrangler types",
-    "deploy": "node scripts/require_publish_approval.mjs && npm run build && wrangler deploy"
+    "deploy": "node scripts/require_publish_approval.mjs && npm run build && wrangler pages deploy dist --project-name haein-church --branch master",
+    "deploy:preview": "node scripts/require_publish_approval.mjs && npm run build && wrangler pages deploy dist --project-name haein-church"
   },
   "dependencies": {
     "@astrojs/cloudflare": "^14.2.0",
