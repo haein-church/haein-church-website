@@ -6,12 +6,12 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "e8f623477cb893c2a19541a255ddb084eb7c936c61beaf9e901f679d8222f55d",
-      "bytes": 9105,
+      "sha256": "4aef422077220b24b807a3229da6b6f76bf3008757f078ec30e5d1b3424029a2",
+      "bytes": 9151,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
-        "date": "2026-12-09",
-        "reason": "Owner: full-bleed cross photo with scripture on the right."
+        "date": "2026-12-10",
+        "reason": "Owner: wide screens were cropping the hero photo. Show the whole photo (contain) with the verse panel on the right."
       }
     },
     {

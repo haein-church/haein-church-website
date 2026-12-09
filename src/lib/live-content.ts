@@ -8,6 +8,17 @@ type LiveRecord = {
   title?: string; bodyText?: string; replaceBody?: boolean; hidden?: boolean; addedFiles?: LiveFile[];
 };
 
+// 관리자 화면에서 "사진 빼기"를 하면 본문 끝에 남는 표시. 화면에는 보이지 않는다.
+const DROP_PATTERN = /<!--haein:drop=(.*?)-->/g;
+function droppedImages(text: string) {
+  const found: string[] = [];
+  String(text ?? '').replace(DROP_PATTERN, (_match, value) => { found.push(String(value)); return ''; });
+  return new Set(found);
+}
+function stripDropped(text: string) {
+  return String(text ?? '').replace(/<!--haein:drop=(.*?)-->/g, '');
+}
+
 function appendFile(container: HTMLElement, name: string, url: string) {
   const type = /\.mp4$/i.test(name) ? 'video' : /\.(jpe?g|png|webp|gif)$/i.test(name) ? 'image' : 'file';
   if (type === 'video') {
@@ -38,13 +49,21 @@ export async function applyLiveContent(key: string, titleElement: HTMLElement | 
 
     if (titleElement && record.title) titleElement.textContent = record.title;
 
+    // 관리자가 글에서 뺀 사진은 본문을 다시 만들지 않아도 먼저 지운다.
+    const dropped = droppedImages(record.bodyText ?? '');
+    if (dropped.size) {
+      for (const image of [...body.querySelectorAll('img')]) {
+        if (dropped.has(image.getAttribute('src') ?? '')) (image.closest('a') ?? image).remove();
+      }
+    }
+
     if (record.replaceBody !== false && typeof record.bodyText === 'string') {
       // 원본 사진·영상·iframe 은 본문이 바뀌어도 그대로 남긴다.
       const media = [...body.querySelectorAll('.video-sources,img,video,iframe,audio,a[href*="/onmam-assets/"]')].map(node => node.cloneNode(true) as HTMLElement);
       body.replaceChildren();
-      for (const line of record.bodyText.split('\n')) {
+      for (const line of stripDropped(record.bodyText).split('\n')) {
         const paragraph = document.createElement('p');
-        paragraph.textContent = line || ' ';
+        paragraph.textContent = line || ' ';
         body.append(paragraph);
       }
       body.append(...media);

@@ -38,10 +38,12 @@ const stripOnmamLinks = (html: string) => html.replace(/<a\b[^>]*\bhref=["']http
 const removeCopiedOnmamMenu = (html: string) => html
   .replace(/<a\b[^>]*>(?:(?!<\/a>)[\s\S])*?해인교회 전체메뉴(?:(?!<\/a>)[\s\S])*?haein-church\.onmam\.com[\s\S]*?<\/a>/g, '')
   .replace(/밴드와 홈페이지 (?:<a [^>]*>)?http:\/\/haein-church\.onmam\.com\/m를(?:<\/a>)? 통해서/g, '밴드와 홈페이지를 통해서');
+// 작성자 프로필 아이콘이 글 사진처럼 섞여 들어온 경우를 화면에서 제외한다(원본 파일은 그대로 둔다).
+import { dropAvatarImages, isAvatarImage } from './avatar-filter';
 export const records = contentRecords.filter(record=>!hiddenKeys.has(record.key)).map(record=>{
  const group=groups.find(group=>group.children.some(item=>item.kind===(record.kind==='page'?'page':'board')&&item.id===(record.boardId??record.id)));
  const item=group?.children.find(item=>item.kind===(record.kind==='page'?'page':'board')&&item.id===(record.boardId??record.id));
- return {...record,html:assetHtml(stripOnmamLinks(removeCopiedOnmamMenu(record.html))),images:(record.images??[]).map(assetUrl),files:(record.files??[]).map(file=>({...file,url:file.url?assetUrl(file.url):file.url})),group:group?.name??record.group,boardName:record.kind==='post'?(item?.name??record.boardName):record.boardName};
+ return {...record,html:assetHtml(stripOnmamLinks(removeCopiedOnmamMenu(dropAvatarImages(record.html)))),images:(record.images??[]).filter(url=>!isAvatarImage(url)).map(assetUrl),files:(record.files??[]).map(file=>({...file,url:file.url?assetUrl(file.url):file.url})),group:group?.name??record.group,boardName:record.kind==='post'?(item?.name??record.boardName):record.boardName};
 });
 export const boards = groups.flatMap(g => g.children).filter(i => i.kind === 'board');
 export const pages = records.filter(r => r.kind === 'page');
