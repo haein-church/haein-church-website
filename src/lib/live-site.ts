@@ -59,7 +59,7 @@ async function renderStaticHero(hero:HTMLElement,items:Slide[]){
     if(!item){article.hidden=true;article.dataset.removed='true';continue;}
     article.hidden=i!==0;
     const img=article.querySelector<HTMLImageElement>('img.slide-art');
-    if(img){const url=await resolveMediaUrl(item.url);if(url)img.src=url;img.alt=item.title||'대표 사진';}
+    if(img){const url=await resolveMediaUrl(item.url);if(url){img.src=url;article.style.setProperty('--art',`url("${url}")`);}img.alt=item.title||'대표 사진';}
     // 제목과 설명이 모두 비어 있으면 문구 영역을 없애고 사진만 보여준다.
     const hasTitle=Boolean((item.title??'').trim());
     const hasBody=Boolean((item.description??'').trim());

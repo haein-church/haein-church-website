@@ -27,9 +27,11 @@ const { title = '해인교회', overlayHeader = false } = Astro.props;
   
   /* 사진 전용 슬라이드: 잘라내지 않고 폭 전체에 원본 비율로 보여준다. */
   .slide.photo-only{position:relative;inset:auto;height:auto}
-  .slide.photo-only .slide-art{position:relative;inset:auto;width:100%!important;height:auto!important;object-fit:contain;display:block}
+  .slide.photo-only .slide-art{position:relative;inset:auto;width:100%!important;max-width:100%;height:auto!important;object-fit:contain;display:block}
+  .slide.photo-only .slide-fill{display:none!important}
   .slide.photo-only::after{display:none}
   .slide.photo-only .slide-text{display:none}
+  .original-content img{height:auto}
   .slider-track:has(.slide.photo-only:not([hidden])){min-height:0}
 </style>
  </head>

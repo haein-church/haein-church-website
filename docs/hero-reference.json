@@ -6,12 +6,12 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "62b2798e3fd7e38b37ce5986bfcdfc1f31746b1541d134d945a2f9c77add744e",
-      "bytes": 8503,
+      "sha256": "862ab4daf6d1d4ddf32c263b098b8fd4b031af99d1dc64672fcdfbebd4d62a2f",
+      "bytes": 9085,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
         "date": "2026-12-09",
-        "reason": "Owner: photo-only slides must fill the full frame; rule moved to global style so Astro does not prune it."
+        "reason": "Owner: hero photos must never be cropped; letterbox filled with blurred same photo."
       }
     },
     {

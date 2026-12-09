@@ -1,0 +1,49 @@
+---
+import { postUrl, type ArchiveRecord } from '../lib/onmam';
+interface Props { items: ArchiveRecord[]; limit?: number }
+const { items, limit } = Astro.props;
+const shown = typeof limit === 'number' ? items.slice(0, limit) : items;
+const isVideo = (post: ArchiveRecord) =>
+  (post.files ?? []).some(file => /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.url ?? '') || /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name ?? '')) ||
+  (post.embeds ?? []).some(embed => /youtu|vimeo/i.test(embed));
+const videoUrl = (post: ArchiveRecord) =>
+  (post.files ?? []).find(file => /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.url ?? ''))?.url ?? null;
+---
+<ul class="post-grid">
+  {shown.map(post => {
+    const image = (post.images ?? [])[0];
+    const video = !image && isVideo(post) ? videoUrl(post) : null;
+    return (
+      <li data-post-key={post.key}>
+        <a href={postUrl(post)}>
+          <span class="thumb">
+            {image
+              ? <img src={image} alt={post.title} loading="lazy" decoding="async" />
+              : video
+                ? <><video src={`${video}#t=0.3`} preload="metadata" muted playsinline aria-hidden="true"></video><span class="play" aria-hidden="true">▶</span></>
+                : <span class="no-thumb">{isVideo(post) ? '▶ 영상' : '자료'}</span>}
+          </span>
+          <span class="meta"><span class="post-title">{post.title}</span><time>{post.date ?? ''}</time></span>
+        </a>
+      </li>
+    );
+  })}
+</ul>
+{shown.length === 0 && <p class="empty">등록된 게시글이 없습니다.</p>}
+<style>
+  .post-grid{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1.1rem}
+  .post-grid li{min-width:0}
+  .post-grid a{display:block;color:inherit}
+  .thumb{position:relative;display:grid;place-items:center;aspect-ratio:4/3;background:#f2f0e9;border:1px solid #e4e0d5;border-radius:10px;overflow:hidden}
+  .thumb img,.thumb video{width:100%;height:100%;object-fit:contain;display:block}
+  .thumb video{background:#0d1b1e}
+  .play{position:absolute;inset:auto auto .6rem .6rem;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#0f2233cc;color:#fff;font-size:.85rem}
+  .no-thumb{font-size:.9rem;color:#7c8894;letter-spacing:.02em}
+  .meta{display:block;padding:.6rem .15rem 0}
+  .post-title{display:block;font-size:.95rem;line-height:1.55;color:#1b3c63;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .meta time{display:block;margin-top:.25rem;font-size:.78rem;color:#8b95a3}
+  .post-grid a:hover .post-title{color:#164e85;text-decoration:underline}
+  .empty{padding:3rem 1rem;text-align:center;color:#788397}
+  @media(max-width:600px){.post-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem}.post-title{font-size:.88rem}}
+  @media(prefers-reduced-motion:reduce){.thumb img{transition:none}}
+</style>
