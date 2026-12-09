@@ -6,12 +6,12 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "d62e257466f9cc7573731994587541d20b6ceb0326124245a2eeaf4e860695eb",
-      "bytes": 8880,
+      "sha256": "a3204902b3fb73d5100507bf24bdbc40967fe3a5df04da84471c22be3cda5bff",
+      "bytes": 8866,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
         "date": "2026-12-09",
-        "reason": "Owner: hero must not collapse/jump while slides change."
+        "reason": "Owner: hero image must never be cropped; full-width contain with fixed frame."
       }
     },
     {

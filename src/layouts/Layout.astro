@@ -25,9 +25,9 @@ const { title = '해인교회', overlayHeader = false } = Astro.props;
    .overlay-header .hero-slider{margin-top:0}
    @media(max-width:700px){input,select,textarea{font-size:16px}.board-nav a,.church-wrap nav a,.pagination a{display:inline-flex;align-items:center;justify-content:center;min-height:44px}.board-meta{gap:.8rem;flex-wrap:wrap}.footer-inner nav a{display:inline-flex;align-items:center;min-height:44px}.article-header h1,.church-heading h1,.page-heading h1{font-size:clamp(1.5rem,6vw,2rem)}.original-content iframe,.original-content video,.original-content audio{max-width:100%}}
   
-  /* 사진 전용 슬라이드: 잘라내지 않고 폭 전체에 원본 비율로 보여준다. */
+  /* 사진 전용 슬라이드: 문구 없이 사진 전체를 보여준다. */
   .slide.photo-only{position:relative;inset:auto;height:auto}
-  .slide.photo-only .slide-art{position:relative;inset:auto;width:100%!important;max-width:100%;height:auto!important;min-height:clamp(320px,42vw,560px);object-fit:contain;display:block}
+  .slide.photo-only .slide-art{position:relative;inset:auto;width:100%!important;max-width:100%;height:100%!important;min-height:clamp(320px,42vw,560px);object-fit:contain;display:block}
   .slide.photo-only .slide-fill{display:none!important}
   .slide.photo-only::after{display:none}
   .slide.photo-only .slide-text{display:none}
