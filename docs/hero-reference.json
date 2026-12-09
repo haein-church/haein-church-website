@@ -6,12 +6,12 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "1fb9dbf681e539212bba0a54fded996059fdd29cecc5f672caed2a0142bc2310",
-      "bytes": 9091,
+      "sha256": "0853d59e7cbc470b9069f970ae18866b998a1493a1813dc78a5c820f81589c32",
+      "bytes": 8881,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
         "date": "2026-12-09",
-        "reason": "Owner: hero photos must never be cropped; letterbox filled with blurred same photo."
+        "reason": "Owner: hero slides must advance automatically; hover/focus pause removed, 8s interval."
       }
     },
     {
