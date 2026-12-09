@@ -3,47 +3,118 @@ import { postUrl, type ArchiveRecord } from '../lib/onmam';
 interface Props { items: ArchiveRecord[]; limit?: number }
 const { items, limit } = Astro.props;
 const shown = typeof limit === 'number' ? items.slice(0, limit) : items;
-const isVideo = (post: ArchiveRecord) =>
-  (post.files ?? []).some(file => /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.url ?? '') || /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name ?? '')) ||
-  (post.embeds ?? []).some(embed => /youtu|vimeo/i.test(embed));
 const videoUrl = (post: ArchiveRecord) =>
-  (post.files ?? []).find(file => /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.url ?? ''))?.url ?? null;
+  (post.files ?? []).find(file => /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.url ?? '') || /\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name ?? ''))?.url ?? null;
+const plain = (html: string) =>
+  html.replace(/<br\s*\/?>/gi, ' ').replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 ---
-<ul class="post-grid">
-  {shown.map(post => {
-    const image = (post.images ?? [])[0];
-    const video = !image && isVideo(post) ? videoUrl(post) : null;
-    return (
-      <li data-post-key={post.key}>
-        <a href={postUrl(post)}>
-          <span class="thumb">
-            {image
-              ? <img src={image} alt={post.title} loading="lazy" decoding="async" />
-              : video
-                ? <><video src={`${video}#t=0.3`} preload="metadata" muted playsinline aria-hidden="true"></video><span class="play" aria-hidden="true">▶</span></>
-                : <span class="no-thumb">{isVideo(post) ? '▶ 영상' : '자료'}</span>}
-          </span>
-          <span class="meta"><span class="post-title">{post.title}</span><time>{post.date ?? ''}</time></span>
-        </a>
-      </li>
-    );
-  })}
-</ul>
-{shown.length === 0 && <p class="empty">등록된 게시글이 없습니다.</p>}
+<div class="grid-holder" data-post-grid>
+  <ul class="post-grid">
+    {shown.map(post => {
+      const images = (post.images ?? []).filter(Boolean);
+      const video = videoUrl(post);
+      const text = plain(post.html ?? '');
+      return (
+        <li>
+          <a href={postUrl(post)} data-tile title={post.title} aria-label={post.title}
+             data-title={post.title} data-date={post.date ?? ''} data-href={postUrl(post)}
+             data-images={JSON.stringify(images)} data-video={video ?? ''} data-text={text.slice(0, 400)}>
+            <span class="thumb">
+              {images[0]
+                ? <img src={images[0]} alt="" loading="lazy" decoding="async" />
+                : video
+                  ? <><video src={`${video}#t=0.3`} preload="metadata" muted playsinline aria-hidden="true"></video><span class="play" aria-hidden="true">▶</span></>
+                  : <span class="no-thumb">{video ? '▶' : '자료'}</span>}
+              {images.length > 1 && <span class="count" aria-hidden="true">{images.length}</span>}
+            </span>
+          </a>
+        </li>
+      );
+    })}
+  </ul>
+  {shown.length === 0 && <p class="empty">등록된 게시글이 없습니다.</p>}
+
+  <div class="post-lightbox" data-lightbox hidden>
+    <div class="lb-backdrop" data-close></div>
+    <div class="lb-panel" role="dialog" aria-modal="true" aria-label="게시글 미리보기">
+      <button type="button" class="lb-close" data-close aria-label="닫기">✕</button>
+      <h3 class="lb-title"></h3>
+      <p class="lb-date"></p>
+      <div class="lb-media"></div>
+      <p class="lb-text"></p>
+      <a class="lb-link" href="#">전체 글과 사진 보기 →</a>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-post-grid]').forEach(holder => {
+    const box = holder.querySelector<HTMLElement>('[data-lightbox]');
+    if (!box) return;
+    const title = box.querySelector<HTMLElement>('.lb-title')!;
+    const date = box.querySelector<HTMLElement>('.lb-date')!;
+    const media = box.querySelector<HTMLElement>('.lb-media')!;
+    const text = box.querySelector<HTMLElement>('.lb-text')!;
+    const link = box.querySelector<HTMLAnchorElement>('.lb-link')!;
+    const close = () => { box.hidden = true; document.body.style.overflow = ''; };
+    box.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', close));
+    document.addEventListener('keydown', event => { if (event.key === 'Escape' && !box.hidden) close(); });
+
+    holder.querySelectorAll<HTMLAnchorElement>('[data-tile]').forEach(tile => {
+      tile.addEventListener('click', event => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        title.textContent = tile.dataset.title ?? '';
+        date.textContent = tile.dataset.date ?? '';
+        link.href = tile.dataset.href ?? '#';
+        const body = tile.dataset.text ?? '';
+        text.textContent = body.length > 260 ? body.slice(0, 260) + '…' : body;
+        media.replaceChildren();
+        let images: string[] = [];
+        try { images = JSON.parse(tile.dataset.images ?? '[]'); } catch { images = []; }
+        images.forEach(src => {
+          const img = document.createElement('img');
+          img.src = src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+          media.append(img);
+        });
+        if (!images.length && tile.dataset.video) {
+          const video = document.createElement('video');
+          video.src = tile.dataset.video; video.controls = true; video.preload = 'metadata';
+          media.append(video);
+        }
+        box.hidden = false;
+        document.body.style.overflow = 'hidden';
+        box.querySelector<HTMLElement>('.lb-close')?.focus();
+      });
+    });
+  });
+</script>
+
 <style>
-  .post-grid{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:1.1rem}
+  .grid-holder{position:relative}
+  .post-grid{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:.55rem}
   .post-grid li{min-width:0}
-  .post-grid a{display:block;color:inherit}
-  .thumb{position:relative;display:grid;place-items:center;aspect-ratio:4/3;background:#f2f0e9;border:1px solid #e4e0d5;border-radius:10px;overflow:hidden}
+  .post-grid a{display:block;color:inherit;border-radius:8px}
+  .thumb{position:relative;display:grid;place-items:center;aspect-ratio:1/1;background:#f2f0e9;border:1px solid #e4e0d5;border-radius:8px;overflow:hidden;transition:box-shadow .18s}
+  .post-grid a:hover .thumb,.post-grid a:focus-visible .thumb{box-shadow:0 6px 18px #173d7126;border-color:#c9d3de}
+  .post-grid a:focus-visible{outline:3px solid #254d4e;outline-offset:2px}
   .thumb img,.thumb video{width:100%;height:100%;object-fit:contain;display:block}
   .thumb video{background:#0d1b1e}
-  .play{position:absolute;inset:auto auto .6rem .6rem;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:#0f2233cc;color:#fff;font-size:.85rem}
-  .no-thumb{font-size:.9rem;color:#7c8894;letter-spacing:.02em}
-  .meta{display:block;padding:.6rem .15rem 0}
-  .post-title{display:block;font-size:.95rem;line-height:1.55;color:#1b3c63;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .meta time{display:block;margin-top:.25rem;font-size:.78rem;color:#8b95a3}
-  .post-grid a:hover .post-title{color:#164e85;text-decoration:underline}
+  .play{position:absolute;inset:auto auto .4rem .4rem;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#0f2233cc;color:#fff;font-size:.7rem}
+  .count{position:absolute;inset:.35rem .35rem auto auto;background:#0f2233b3;color:#fff;font-size:.68rem;line-height:1;padding:.25rem .4rem;border-radius:10px}
+  .no-thumb{font-size:.78rem;color:#7c8894}
   .empty{padding:3rem 1rem;text-align:center;color:#788397}
-  @media(max-width:600px){.post-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.8rem}.post-title{font-size:.88rem}}
-  @media(prefers-reduced-motion:reduce){.thumb img{transition:none}}
+  .post-lightbox{position:fixed;inset:0;z-index:300;display:grid;place-items:center;padding:1rem}
+  .post-lightbox[hidden]{display:none}
+  .lb-backdrop{position:absolute;inset:0;background:#0b1620cc;backdrop-filter:blur(2px)}
+  .lb-panel{position:relative;z-index:1;width:min(760px,100%);max-height:88vh;overflow:auto;background:#fff;border-radius:14px;padding:1.5rem 1.5rem 1.2rem;box-shadow:0 24px 60px #0b162066}
+  .lb-close{position:absolute;top:.7rem;right:.7rem;width:40px;height:40px;border:0;border-radius:50%;background:#f1f4f7;color:#274152;font-size:1rem;cursor:pointer}
+  .lb-title{font-size:1.2rem;line-height:1.5;color:#173d71;padding-right:2.6rem;overflow-wrap:anywhere}
+  .lb-date{margin-top:.35rem;font-size:.82rem;color:#8b95a3}
+  .lb-media{margin:1rem 0;display:grid;gap:.6rem}
+  .lb-media img,.lb-media video{width:100%;max-height:56vh;object-fit:contain;background:#f2f0e9;border-radius:8px;display:block}
+  .lb-text{font-size:.92rem;line-height:1.75;color:#465668;overflow-wrap:anywhere}
+  .lb-link{display:inline-block;margin-top:1rem;color:#1a4fa0;font-weight:600;font-size:.9rem}
+  @media(max-width:600px){.post-grid{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:.45rem}.lb-panel{padding:1.1rem;max-height:92vh}}
+  @media(prefers-reduced-motion:reduce){.thumb{transition:none}}
 </style>
