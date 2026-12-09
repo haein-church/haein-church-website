@@ -19,8 +19,8 @@ import slides from '../data/hero-slides.json';
 <script>
   const root = document.querySelector<HTMLElement>('.hero-slider');
   if (root) {
-    const slides = Array.from(root.querySelectorAll<HTMLElement>('.slide'));
-    const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-goto]'));
+    let slides = Array.from(root.querySelectorAll<HTMLElement>('.slide'));
+    let dots: HTMLButtonElement[] = [];
     const toggle = root.querySelector<HTMLButtonElement>('[data-action="toggle"]')!;
     const interval = Number(root.dataset.autoplayMs) || 7000;
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -54,7 +54,33 @@ import slides from '../data/hero-slides.json';
 
     root.querySelector('[data-action="prev"]')?.addEventListener('click', () => userMoved(current - 1));
     root.querySelector('[data-action="next"]')?.addEventListener('click', () => userMoved(current + 1));
-    dots.forEach(dot => dot.addEventListener('click', () => userMoved(Number(dot.dataset.goto))));
+    // 슬라이드 수에 맞춰 점(dot)을 다시 만든다. 관리자에서 사진을 늘려도 개수가 따라간다.
+    function renderDots() {
+      const list = root.querySelector('.slider-dots');
+      if (!list) return;
+      list.replaceChildren();
+      dots = slides.map((_, i) => {
+        const li = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.goto = String(i);
+        button.setAttribute('aria-label', `${i + 1}번 슬라이드`);
+        button.addEventListener('click', () => userMoved(i));
+        li.append(button);
+        list.append(li);
+        return button;
+      });
+      dots.forEach((dot, i) => dot.setAttribute('aria-current', String(i === current)));
+    }
+    function refreshSlides() {
+      slides = Array.from(root.querySelectorAll<HTMLElement>('.slide')).filter(slide => !slide.dataset.removed);
+      if (!slides.length) return;
+      renderDots();
+      current = Math.min(current, slides.length - 1);
+      show(current);
+      schedule();
+    }
+    (window as unknown as { __haeinHeroRefresh?: () => void }).__haeinHeroRefresh = refreshSlides;
     toggle.addEventListener('click', () => setPlaying(!playing));
     root.addEventListener('mouseenter', () => { hovering = true; clearTimeout(timer); });
     root.addEventListener('mouseleave', () => { hovering = false; schedule(); });
@@ -71,6 +97,7 @@ import slides from '../data/hero-slides.json';
       if (Math.abs(dx) > 40) userMoved(current + (dx < 0 ? 1 : -1));
     }, { passive: true });
 
+    renderDots();
     show(0);
     setPlaying(playing);
   }
@@ -89,6 +116,10 @@ import slides from '../data/hero-slides.json';
   .scripture{font-family:Georgia,'Batang','바탕',serif;font-size:clamp(1.05rem,1.3vw,1.5rem);font-weight:500;letter-spacing:-.035em;line-height:1.6;margin:auto;word-break:keep-all;text-wrap:pretty}
   .scripture span{display:block}
   .slide-ref{margin-top:1rem;font-size:1rem;font-weight:600;color:#385b60;letter-spacing:.04em}
+  /* 제목·설명 없이 사진만 올린 슬라이드: 사진이 폭 전체를 쓰고 문구 영역은 사라진다. */
+  .slide.photo-only .slide-art{width:100%}
+  .slide.photo-only::after{display:none}
+  .slide.photo-only .slide-text{display:none}
   .slider-controls{position:absolute;inset:auto 0 1.3rem;z-index:2;display:flex;align-items:center;justify-content:center;gap:.7rem}
   .slider-btn{width:44px;height:44px;border-radius:50%;border:1px solid #395a5266;background:#ffffffc9;color:#254d4e;font-size:1.3rem;cursor:pointer}
   .slider-play{font-size:.8rem}
