@@ -6,12 +6,12 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "fecb53156613fa9859d80045b9e5e50c459d7b9f6bbf5f0cd4210344e7fbc29e",
+      "sha256": "eff5b123f52abdbf987d311b5e528de9a783fc947fa6d98fd2e1c8ada4d93355",
       "bytes": 8949,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
         "date": "2026-12-09",
-        "reason": "Owner: right edge of hero photo must not be faded out; scripture moved to bottom scrim."
+        "reason": "Owner: hero photo should appear large; taller frame, no crop."
       }
     },
     {
