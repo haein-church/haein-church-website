@@ -46,22 +46,30 @@ initialize();
 // 관리자 슬라이드를 원래 대표 슬라이더(사진 가득 + 문구 옆) 화면에 채운다.
 async function renderStaticHero(hero:HTMLElement,items:Slide[]){
   const track=hero.querySelector('.slider-track');
-  const dots=Array.from(hero.querySelectorAll<HTMLElement>('[data-goto]'));
   const articles=Array.from(hero.querySelectorAll<HTMLElement>('.slide'));
   if(!track||!articles.length)return;
-  while(articles.length<items.length){const clone=articles[0].cloneNode(true) as HTMLElement;track.appendChild(clone);articles.push(clone);}
+  // 관리자 슬라이드 수에 맞춰 슬라이드를 복제한다. 점(dot)은 HeroSlider 쪽 refreshSlides가 다시 만든다.
+  while(articles.length<items.length){
+    const clone=articles[0].cloneNode(true) as HTMLElement;
+    clone.hidden=true;clone.classList.remove('is-active');delete clone.dataset.removed;
+    track.appendChild(clone);articles.push(clone);
+  }
   for(let i=0;i<articles.length;i++){
     const article=articles[i],item=items[i];
-    if(!item){article.hidden=true;article.classList.remove('is-active');continue;}
+    if(!item){article.hidden=true;article.dataset.removed='true';continue;}
     article.hidden=i!==0;
     const img=article.querySelector<HTMLImageElement>('img.slide-art');
-    if(img){const url=await resolveMediaUrl(item.url);if(url)img.src=url;img.alt=item.title;}
+    if(img){const url=await resolveMediaUrl(item.url);if(url)img.src=url;img.alt=item.title||'대표 사진';}
+    // 제목과 설명이 모두 비어 있으면 문구 영역을 없애고 사진만 보여준다.
+    const hasTitle=Boolean((item.title??'').trim());
+    const hasBody=Boolean((item.description??'').trim());
+    article.classList.toggle('photo-only',!(hasTitle||hasBody));
     const quote=article.querySelector('blockquote.scripture');
-    if(quote){quote.replaceChildren(...(item.description||'').split('\n').map(line=>{const span=document.createElement('span');span.textContent=line;return span;}));}
+    if(quote)quote.replaceChildren(...(item.description||'').split('\n').filter(line=>line.trim()).map(line=>{const span=document.createElement('span');span.textContent=line;return span;}));
     const ref=article.querySelector('.slide-ref');
-    if(ref)ref.textContent=item.title;
-    if(dots[i])dots[i].parentElement!.hidden=false;
+    if(ref)ref.textContent=item.title??'';
   }
-  for(let i=items.length;i<dots.length;i++)dots[i].parentElement!.hidden=true;
   hero.hidden=false;
+  // 슬라이드 수가 바뀌었으니 점(dot)과 내부 상태를 다시 계산한다.
+  (window as unknown as {__haeinHeroRefresh?:()=>void}).__haeinHeroRefresh?.();
 }

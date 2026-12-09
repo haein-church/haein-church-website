@@ -6,12 +6,12 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "be013b725f30d8145672843a5cfac047110f9968fb65962f5620d83a6a716190",
-      "bytes": 7005,
+      "sha256": "b1ae5159a9bc61ea3e2873d1156a9bee453e14aa94ac951f3e7d9c1a455a67fc",
+      "bytes": 8334,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
-        "date": "2026-12-03",
-        "reason": "Owner: photo fills its frame (cover), menu on a solid light band with dark text."
+        "date": "2026-12-09",
+        "reason": "Owner: slide count follows admin uploads (dynamic dots); photo-only slide support."
       }
     },
     {
