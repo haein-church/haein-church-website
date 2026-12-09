@@ -36,6 +36,12 @@ migration/onmam/
 migration/references/
 cloudflare-nameservers.jpg
 __pycache__/
-src/data/onmam.json
+# 본문 텍스트(아카이브 JSON)는 저장소에 보관한다. 빌드가 특정 컴퓨터의 파일에 의존하지 않게 하기 위함이다.
+# 이미지·영상 원본은 계속 저장소에서 제외하고 R2/드라이브에 둔다.
 public/onmam-assets/
+public/cms/
 .pnpm-store/
+supabase/.temp/
+
+migration/onmam-*/
+migration/generated/
