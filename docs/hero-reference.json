@@ -6,8 +6,8 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "4aef422077220b24b807a3229da6b6f76bf3008757f078ec30e5d1b3424029a2",
-      "bytes": 9151,
+      "sha256": "9b6126799ba68b6ae34e0be584a54689f3478c055713a04a350a62cc51bd3f8c",
+      "bytes": 8921,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
         "date": "2026-12-10",

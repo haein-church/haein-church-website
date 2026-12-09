@@ -102,16 +102,16 @@ import slides from '../data/hero-slides.json';
 
 <style>
   .hero-slider{position:relative;overflow:hidden;background:#f3efe4;color:#183f47;isolation:isolate}
-  .slider-track{position:relative;min-height:clamp(440px,46vw,700px)}
-  .slide{position:absolute;inset:0;display:flex;align-items:center;overflow:hidden}
+  .slider-track{position:relative;min-height:clamp(480px,52vw,760px)}
+  .slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(1rem,3vw,3.5rem);padding:0 clamp(1rem,3vw,3rem);overflow:hidden}
   .slide[hidden]{display:none}
   .slide.is-active{display:flex;animation:slideFade .8s ease}
   @keyframes slideFade{from{opacity:0}to{opacity:1}}
-  /* 사진은 자르지 않는다(contain). 사진이 놓이지 않는 자리는 같은 사진을 흐리게 깐 배경이 채운다. */
-  .slide-fill{position:absolute;inset:-10%;z-index:0;background-image:var(--art);background-size:cover;background-position:center 30%;filter:blur(40px) brightness(1.04) saturate(.85);opacity:.28}
-  .slide-art{position:absolute;inset:0 34% 0 0;z-index:1;width:auto;height:100%;object-fit:contain;object-position:left center;display:block;background:transparent}
-  .slide::after{content:"";position:absolute;inset:0 0 0 auto;width:40%;background:linear-gradient(90deg,#fbfaf500,#fbfaf5e0 42%,#fbfaf5fa 72%);pointer-events:none;z-index:2}
-  .slide-text{position:absolute;inset:0 0 0 auto;z-index:3;width:34%;display:flex;flex-direction:column;justify-content:center;padding:2rem 3vw 4.5rem;text-align:center;color:#183f47}
+  /* 사진은 자르지 않는다(contain). 사진과 말씀을 한 덩어리로 가운데에 놓고, 남는 자리는 교회 색 바탕으로 채운다. */
+  .slide-fill{display:none}
+  .slide-art{position:static;z-index:1;height:100%;width:auto;max-width:62%;object-fit:contain;object-position:center;display:block;background:transparent}
+  .slide::after{display:none}
+  .slide-text{position:static;z-index:3;width:min(32%,420px);display:flex;flex-direction:column;justify-content:center;padding:4.5rem 0 1rem;text-align:center;color:#183f47}
   .scripture{font-family:Georgia,'Batang','바탕',serif;font-size:clamp(1.05rem,1.3vw,1.5rem);font-weight:500;letter-spacing:-.035em;line-height:1.6;margin:auto;word-break:keep-all;text-wrap:pretty;color:#183f47;text-shadow:none}
   .scripture span{display:block}
   .slide-ref{margin-top:.8rem;font-size:1rem;font-weight:600;color:#385b60;letter-spacing:.04em;text-shadow:none}
