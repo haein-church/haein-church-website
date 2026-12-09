@@ -113,7 +113,7 @@ import slides from '../data/hero-slides.json';
   @keyframes slideFade{from{opacity:0}to{opacity:1}}
   /* 사진을 절대 자르지 않는다. 남는 여백은 같은 사진을 흐리게 깐 배경이 채운다. */
   .slide-fill{position:absolute;inset:-12%;z-index:0;background-image:var(--art);background-size:cover;background-position:center;filter:blur(32px) brightness(1.06) saturate(.9);opacity:.5}
-  .slide-art{position:relative;inset:auto;z-index:1;height:100%;width:auto;max-width:66.67%;object-fit:contain;object-position:left center;display:block;background:#f3efe4}
+  .slide-art{position:absolute;inset:0 auto 0 0;z-index:1;height:100%;width:auto;max-width:66.67%;object-fit:contain;object-position:left center;display:block;background:#f3efe4}
   .slide::after{content:"";position:absolute;inset:0 auto 0 66.67%;width:10%;background:linear-gradient(90deg,#f3efe400,#fbfaf5);pointer-events:none;z-index:2}
   .slide-text{position:relative;z-index:3;width:100%;margin:0 auto;padding:1.4rem 3.5vw 4rem 70%;text-align:center}
   .scripture{font-family:Georgia,'Batang','바탕',serif;font-size:clamp(1.05rem,1.3vw,1.5rem);font-weight:500;letter-spacing:-.035em;line-height:1.6;margin:auto;word-break:keep-all;text-wrap:pretty}
