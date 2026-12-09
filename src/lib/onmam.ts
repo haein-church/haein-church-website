@@ -24,6 +24,13 @@ for(const group of groups) for(const item of group.children) {
  if(item.kind==='page'&&!contentRecords.some(record=>record.kind==='page'&&record.id===item.id)) contentRecords.push({key:`page-${item.id}`,kind:'page',id:item.id,boardId:null,boardName:null,group:group.name,title:item.name,author:null,date:null,sourceUrl:'',html:'<p>안내 내용을 준비하고 있습니다.</p>',images:[],files:[],embeds:[],unavailableFiles:0});
 }
 import { hiddenKeys } from './hidden-records';
+// 사진·영상 원본은 저장소(GitHub)에 없다. 그래서 /onmam-assets/... 주소를
+// 외부 저장소(별도 Pages 프로젝트 또는 R2) 주소로 바꿔 내보낸다.
+// PUBLIC_ASSET_BASE 를 지정하면 그 주소를 쓰고, 없으면 기본 외부 저장소를 쓴다.
+const configuredBase = String((import.meta.env.PUBLIC_ASSET_BASE as string | undefined) ?? '').trim();
+const assetBase = (import.meta.env.DEV ? configuredBase : configuredBase || 'https://haein-assets.pages.dev').replace(/\/+$/, '');
+const assetUrl = (value: string) => (assetBase && value.startsWith('/onmam-assets/') ? assetBase + value : value);
+const assetHtml = (html: string) => (assetBase ? html.split('/onmam-assets/').join(assetBase + '/onmam-assets/') : html);
 // Links to the old Onmam site are removed from displayed content so the site keeps working after Onmam is cancelled.
 // The link text is kept as plain text.
 const stripOnmamLinks = (html: string) => html.replace(/<a\b[^>]*\bhref=["']https?:\/\/[^"']*onmam\.com[^"']*["'][^>]*>([\s\S]*?)<\/a>/gi, '$1');
@@ -34,7 +41,7 @@ const removeCopiedOnmamMenu = (html: string) => html
 export const records = contentRecords.filter(record=>!hiddenKeys.has(record.key)).map(record=>{
  const group=groups.find(group=>group.children.some(item=>item.kind===(record.kind==='page'?'page':'board')&&item.id===(record.boardId??record.id)));
  const item=group?.children.find(item=>item.kind===(record.kind==='page'?'page':'board')&&item.id===(record.boardId??record.id));
- return {...record,html:stripOnmamLinks(removeCopiedOnmamMenu(record.html)),group:group?.name??record.group,boardName:record.kind==='post'?(item?.name??record.boardName):record.boardName};
+ return {...record,html:assetHtml(stripOnmamLinks(removeCopiedOnmamMenu(record.html))),images:(record.images??[]).map(assetUrl),files:(record.files??[]).map(file=>({...file,url:file.url?assetUrl(file.url):file.url})),group:group?.name??record.group,boardName:record.kind==='post'?(item?.name??record.boardName):record.boardName};
 });
 export const boards = groups.flatMap(g => g.children).filter(i => i.kind === 'board');
 export const pages = records.filter(r => r.kind === 'page');
