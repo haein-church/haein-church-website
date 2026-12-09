@@ -116,10 +116,6 @@ import slides from '../data/hero-slides.json';
   .scripture{font-family:Georgia,'Batang','바탕',serif;font-size:clamp(1.05rem,1.3vw,1.5rem);font-weight:500;letter-spacing:-.035em;line-height:1.6;margin:auto;word-break:keep-all;text-wrap:pretty}
   .scripture span{display:block}
   .slide-ref{margin-top:1rem;font-size:1rem;font-weight:600;color:#385b60;letter-spacing:.04em}
-  /* 제목·설명 없이 사진만 올린 슬라이드: 사진이 폭 전체를 쓰고 문구 영역은 사라진다. */
-  .slide.photo-only .slide-art{width:100%}
-  .slide.photo-only::after{display:none}
-  .slide.photo-only .slide-text{display:none}
   .slider-controls{position:absolute;inset:auto 0 1.3rem;z-index:2;display:flex;align-items:center;justify-content:center;gap:.7rem}
   .slider-btn{width:44px;height:44px;border-radius:50%;border:1px solid #395a5266;background:#ffffffc9;color:#254d4e;font-size:1.3rem;cursor:pointer}
   .slider-play{font-size:.8rem}
@@ -139,4 +135,12 @@ import slides from '../data/hero-slides.json';
     .slide-ref{font-size:.85rem;margin-top:1rem}
   }
   @media(prefers-reduced-motion:reduce){.slide.is-active{animation:none}}
+</style>
+
+<style is:global>
+  /* 제목·설명 없이 사진만 올린 슬라이드: 사진이 폭 전체를 쓰고 문구·경계 페이드가 사라진다.
+     Astro는 컴포넌트 스코프 스타일에서 템플릿에 없는 클래스를 제거하므로 전역 스타일로 둔다. */
+  .slide.photo-only .slide-art{width:100%}
+  .slide.photo-only::after{display:none}
+  .slide.photo-only .slide-text{display:none}
 </style>

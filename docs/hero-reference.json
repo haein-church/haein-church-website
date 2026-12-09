@@ -6,12 +6,12 @@
   "lockedFiles": [
     {
       "path": "src/components/HeroSlider.astro",
-      "sha256": "b1ae5159a9bc61ea3e2873d1156a9bee453e14aa94ac951f3e7d9c1a455a67fc",
-      "bytes": 8334,
+      "sha256": "62b2798e3fd7e38b37ce5986bfcdfc1f31746b1541d134d945a2f9c77add744e",
+      "bytes": 8503,
       "textNormalization": "LF",
       "ownerAuthorizedChange": {
         "date": "2026-12-09",
-        "reason": "Owner: slide count follows admin uploads (dynamic dots); photo-only slide support."
+        "reason": "Owner: photo-only slides must fill the full frame; rule moved to global style so Astro does not prune it."
       }
     },
     {
