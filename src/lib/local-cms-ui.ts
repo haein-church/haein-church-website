@@ -3,6 +3,7 @@ type Group={name:string;slug:string;description:string;visible?:boolean;children
 type Summary={key:string;kind:'page'|'post';id:string;boardId:string|null;title:string;date:string|null;hidden?:boolean};
 type RecordData=Summary & {html?:string;bodyText?:string;replaceBody?:boolean;files?:FileItem[];addedFiles?:FileItem[];images?:string[]};
 import {onlineCmsClient,onlineCmsRequest,resolveMediaUrl,deleteAsset,type Slide} from './online-cms';
+import {isImageMedia} from './media-kind';
 type FileItem={name:string;url:string|null;mime?:string};
 type State={menus:{groups:Group[]};records:Summary[];revision:string|number;slides?:Slide[]};
 const el=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id) as T;

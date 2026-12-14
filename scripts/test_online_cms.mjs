@@ -15,6 +15,9 @@ test('online CMS enforces admin writes, hides draft files, and protects revision
    alter table storage.objects enable row level security;grant select,insert,update,delete on storage.objects to anon,authenticated;`);
   await db.exec(await readFile('supabase/migrations/202610200002_membership_approval.sql','utf8'));
   await db.exec(await readFile('supabase/migrations/20261102022722_online_cms_and_slides.sql','utf8'));
+  await db.exec(await readFile('supabase/migrations/20261113000100_admin_member_uploads.sql','utf8'));
+  await db.exec(await readFile('supabase/migrations/20261113000200_members_not_public.sql','utf8'));
+  await db.exec(await readFile('supabase/migrations/20261214000100_reconcile_member_upload_paths.sql','utf8'));
   await db.query('insert into auth.users(id,email,email_confirmed_at) values($1,$2,now()),($3,$4,now())',[admin,'admin@example.invalid',member,'member@example.invalid']);
   await db.query('insert into private.church_admins(user_id) values($1)',[admin]);
   await actor('anon');await assert.rejects(db.query('select * from public.church_cms_edits'));
@@ -28,9 +31,12 @@ test('online CMS enforces admin writes, hides draft files, and protects revision
   const path='00000000-0000-4000-8000-000000000001/00000000-0000-4000-8000-000000000003.jpg';
   await db.query("insert into storage.objects values(1,'church-media',$1)",[path]);
   await db.query("insert into public.church_cms_assets(object_path,owner_key,name,mime,bytes) values($1,'post-51-local-test','사진.jpg','image/jpeg',100)",[path]);
+  const memberPath='members/00000000-0000-4000-8000-000000000004.jpg';
+  await db.query("insert into storage.objects values(2,'church-media',$1)",[memberPath]);
+  await db.query("insert into public.church_cms_assets(object_path,owner_key,name,mime,bytes) values($1,'post-51-local-test','회원사진.jpg','image/jpeg',100)",[memberPath]);
   await actor('anon');assert.equal((await db.query('select * from storage.objects')).rows.length,0);
   await actor('authenticated',admin);
-  const payload={key:'post-51-local-test',kind:'post',id:'local-test',boardId:'51',title:'새 주보',date:'2026-11-02',bodyText:'공개 본문',hidden:false,addedFiles:[{name:'사진.jpg',url:'storage:'+path}]};
+  const payload={key:'post-51-local-test',kind:'post',id:'local-test',boardId:'51',title:'새 주보',date:'2026-11-02',bodyText:'공개 본문',hidden:false,addedFiles:[{name:'사진.jpg',url:'storage:'+path},{name:'회원사진.jpg',url:'storage:'+memberPath}]};
   await db.query('select public.save_church_content($1,$2,1,false)',[payload.key,payload]);
   await actor('anon');assert.equal((await db.query('select * from storage.objects')).rows.length,1);
   assert.equal((await db.query('select public.read_church_content() as items')).rows[0].items[0].title,'새 주보');
