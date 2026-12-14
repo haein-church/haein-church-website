@@ -1,5 +1,6 @@
 import {membershipClient} from './membership';
 import {resolveMediaUrl,type Slide} from './online-cms';
+import {isImageMedia} from './media-kind';
 import baseMenu from '../data/site-menu.json';
 type Item={name:string;kind:'board'|'page';id:string;visible?:boolean};
 type Group={name:string;slug:string;description:string;visible?:boolean;children:Item[]};
@@ -14,7 +15,7 @@ function navigation(groups:Group[]){const nav=document.getElementById('primary-m
  for(const item of group.children.filter(item=>item.visible!==false)){const link=node('a',item.name);link.href=itemUrl(item);submenu.append(link);}details.append(summary,submenu);details.addEventListener('toggle',()=>{if(details.open)nav.querySelectorAll('details').forEach(other=>{if(other!==details)other.open=false;});});details.addEventListener('keydown',event=>{if(event.key==='Escape'){details.open=false;summary.focus();}});nav.append(details);
  }}
 async function media(target:HTMLElement,files:any[]){target.replaceChildren();for(const file of files??[]){const url=await resolveMediaUrl(file.url??'');if(!url)continue;const wrap=node('div');wrap.className='live-media';const mime=file.mime??'';
- if(mime.startsWith('image/')||/\.(jpe?g|png|gif|webp)$/i.test(file.url)){const image=node('img');image.src=url;image.alt=file.name??'게시글 사진';image.loading='lazy';wrap.append(image);}
+ if(isImageMedia(file)){const image=node('img');image.src=url;image.alt=file.name??'게시글 사진';image.loading='lazy';wrap.append(image);}
  else if(mime.startsWith('video/')||/\.mp4$/i.test(file.url)){const video=node('video');video.src=url;video.controls=true;video.preload='metadata';wrap.append(video);}
  else if(mime.startsWith('audio/')||/\.(mp3|m4a|wav)$/i.test(file.url)){const audio=node('audio');audio.src=url;audio.controls=true;audio.preload='metadata';wrap.append(audio);}
  else{const link=node('a',(file.name??'첨부파일')+' · 열기·다운로드 ↗');link.href=url;link.target='_blank';link.rel='noopener';wrap.append(link);}target.append(wrap);
