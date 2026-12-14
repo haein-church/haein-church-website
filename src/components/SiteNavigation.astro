@@ -50,3 +50,25 @@ const path = Astro.url.pathname;
  }
  @media(max-width:380px){.account a{font-size:.7rem}.brand>small{font-size:.58rem}}
 </style>
+<!-- MENU-CONTRAST -->
+<style is:global>
+  /* 모든 페이지에서 메뉴 글씨를 첫 화면과 똑같이 선명하게 보여준다.
+     (예전에는 흰 바탕 위 글자에도 검은 그림자를 넣어 클릭할 때 흐릿하게 보였다.) */
+  .site-header .brand small,
+  .site-header .account a,
+  .site-header .primary summary,
+  .site-header .primary a {
+    text-shadow: none;
+    font-weight: 700;
+    color: #0f2233;
+  }
+  .site-header .primary summary{border-bottom-color:transparent}
+  .site-header .nav-group[open] summary{color:#0f2233;background:#f4f7fb;border-bottom-color:#b28a54}
+
+  /* 홈 화면: 메뉴 영역을 밝은 바탕으로 고정하고 글씨는 진한 남색 (사진 위에 글씨가 묻히지 않도록) */
+  body.overlay-header .site-header{background:#fbfaf5!important;border-bottom:1px solid #e3ddd0!important}
+  body.overlay-header .site-header .brand small,
+  body.overlay-header .site-header .account a,
+  body.overlay-header .site-header .primary summary,
+  body.overlay-header .site-header .primary a{color:#0f2233!important;text-shadow:none!important;font-weight:700!important}
+</style>

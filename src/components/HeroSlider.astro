@@ -1,9 +1,10 @@
 ---
 import slides from '../data/hero-slides.json';
 ---
-<section class="hero-slider" aria-roledescription="캐러셀" aria-label="해인교회 성경 말씀" data-autoplay-ms="11000" tabindex="0">
+<section class="hero-slider" aria-roledescription="캐러셀" aria-label="해인교회 성경 말씀" data-autoplay-ms="8000" tabindex="0">
   <div class="slider-track">
     {slides.map((slide,index)=><article class="slide" role="group" aria-roledescription="슬라이드" aria-label={`${index+1} / ${slides.length}`} data-index={index} hidden={index>0}>
+      <div class="slide-fill" aria-hidden="true" style={`--art:url('${slide.image}')`}></div>
       <img class="slide-art" src={slide.image} alt={slide.alt} width={slide.width} height={slide.height} loading={index===0?'eager':'lazy'} decoding="async" fetchpriority={index===0?'high':'auto'}/>
       <div class="slide-text"><blockquote class="scripture">{slide.lines.map(line=><span>{line}</span>)}</blockquote><p class="slide-ref">{slide.reference}</p></div>
     </article>)}
@@ -19,15 +20,13 @@ import slides from '../data/hero-slides.json';
 <script>
   const root = document.querySelector<HTMLElement>('.hero-slider');
   if (root) {
-    const slides = Array.from(root.querySelectorAll<HTMLElement>('.slide'));
-    const dots = Array.from(root.querySelectorAll<HTMLButtonElement>('[data-goto]'));
+    let slides = Array.from(root.querySelectorAll<HTMLElement>('.slide'));
+    let dots: HTMLButtonElement[] = [];
     const toggle = root.querySelector<HTMLButtonElement>('[data-action="toggle"]')!;
     const interval = Number(root.dataset.autoplayMs) || 7000;
-    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     let current = 0;
-    let playing = !reduceMotion;
+    let playing = true; // 사진은 기본으로 자동 전환한다. '동작 줄이기' 설정은 페이드 효과에만 적용한다.
     let timer: number | undefined;
-    let hovering = false;
 
     function show(index: number) {
       current = (index + slides.length) % slides.length;
@@ -40,7 +39,7 @@ import slides from '../data/hero-slides.json';
     }
     function schedule() {
       clearTimeout(timer);
-      if (playing && !hovering) timer = window.setTimeout(() => { show(current + 1); schedule(); }, interval);
+      if (playing && !document.hidden) timer = window.setTimeout(() => { show(current + 1); schedule(); }, interval);
     }
     function setPlaying(value: boolean) {
       playing = value;
@@ -49,17 +48,41 @@ import slides from '../data/hero-slides.json';
       toggle.setAttribute('aria-label', value ? '자동 전환 일시정지' : '자동 전환 시작');
       schedule();
     }
-    // 사용자가 직접 넘기면 충분히 읽을 수 있도록 자동 전환을 한동안 늦춘다.
-    function userMoved(index: number) { show(index); clearTimeout(timer); if (playing) timer = window.setTimeout(() => { show(current + 1); schedule(); }, interval * 2); }
+    // 직접 넘긴 뒤에도 같은 간격으로 자동 전환을 이어간다.
+    function userMoved(index: number) { show(index); if (playing) schedule(); }
 
     root.querySelector('[data-action="prev"]')?.addEventListener('click', () => userMoved(current - 1));
     root.querySelector('[data-action="next"]')?.addEventListener('click', () => userMoved(current + 1));
-    dots.forEach(dot => dot.addEventListener('click', () => userMoved(Number(dot.dataset.goto))));
+    // 슬라이드 수에 맞춰 점(dot)을 다시 만든다. 관리자에서 사진을 늘려도 개수가 따라간다.
+    function renderDots() {
+      const list = root.querySelector('.slider-dots');
+      if (!list) return;
+      list.replaceChildren();
+      dots = slides.map((_, i) => {
+        const li = document.createElement('li');
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.dataset.goto = String(i);
+        button.setAttribute('aria-label', `${i + 1}번 슬라이드`);
+        button.addEventListener('click', () => userMoved(i));
+        li.append(button);
+        list.append(li);
+        return button;
+      });
+      dots.forEach((dot, i) => dot.setAttribute('aria-current', String(i === current)));
+    }
+    function refreshSlides() {
+      slides = Array.from(root.querySelectorAll<HTMLElement>('.slide')).filter(slide => !slide.dataset.removed);
+      if (!slides.length) return;
+      renderDots();
+      current = Math.min(current, slides.length - 1);
+      show(current);
+      schedule();
+    }
+    (window as unknown as { __haeinHeroRefresh?: () => void }).__haeinHeroRefresh = refreshSlides;
     toggle.addEventListener('click', () => setPlaying(!playing));
-    root.addEventListener('mouseenter', () => { hovering = true; clearTimeout(timer); });
-    root.addEventListener('mouseleave', () => { hovering = false; schedule(); });
-    root.addEventListener('focusin', () => { hovering = true; clearTimeout(timer); });
-    root.addEventListener('focusout', () => { hovering = false; schedule(); });
+    // 마우스를 올리거나 클릭해도 멈추지 않는다. 화면이 가려졌을 때만 잠시 멈춘다.
+    document.addEventListener('visibilitychange', () => { if (document.hidden) clearTimeout(timer); else if (playing) schedule(); });
     root.addEventListener('keydown', event => {
       if (event.key === 'ArrowLeft') { event.preventDefault(); userMoved(current - 1); }
       if (event.key === 'ArrowRight') { event.preventDefault(); userMoved(current + 1); }
@@ -71,25 +94,28 @@ import slides from '../data/hero-slides.json';
       if (Math.abs(dx) > 40) userMoved(current + (dx < 0 ? 1 : -1));
     }, { passive: true });
 
+    renderDots();
     show(0);
     setPlaying(playing);
   }
 </script>
 
 <style>
-  .hero-slider{position:relative;overflow:hidden;background:#fbfaf5;color:#183f47;isolation:isolate}
-  .slider-track{position:relative;min-height:clamp(480px,38vw,660px)}
-  .slide{position:absolute;inset:0;display:flex;align-items:center}
+  .hero-slider{position:relative;overflow:hidden;background:#f3efe4;color:#183f47;isolation:isolate}
+  .slider-track{position:relative;min-height:clamp(480px,52vw,760px)}
+  .slide{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;gap:clamp(1rem,3vw,3.5rem);padding:clamp(.75rem,1.6vw,1.5rem) clamp(1rem,3vw,3rem);overflow:hidden}
   .slide[hidden]{display:none}
   .slide.is-active{display:flex;animation:slideFade .8s ease}
   @keyframes slideFade{from{opacity:0}to{opacity:1}}
-  .slide-art{position:absolute;inset:0 auto 0 0;width:49%;height:100%;object-fit:cover;object-position:center 55%}
-  .slide::after{content:"";position:absolute;inset:0 auto 0 44%;width:6%;background:linear-gradient(90deg,#fbfaf500,#fbfaf5);pointer-events:none}
-  .slide-text{position:relative;z-index:1;width:100%;margin:0 auto;padding:2.2rem 3.5vw 4rem 52%;text-align:center}
-  .scripture{font-family:Georgia,'Batang','바탕',serif;font-size:clamp(1.2rem,1.65vw,1.9rem);font-weight:500;letter-spacing:-.035em;line-height:1.85;margin:auto;word-break:keep-all;text-wrap:pretty}
+  /* 사진은 자르지 않는다(contain). 사진과 말씀을 한 덩어리로 가운데에 놓고, 남는 자리는 교회 색 바탕으로 채운다. */
+  .slide-fill{display:none}
+  .slide-art{position:static;z-index:1;height:100%;width:auto;max-width:62%;object-fit:contain;object-position:center;display:block;background:transparent}
+  .slide::after{display:none}
+  .slide-text{position:static;z-index:3;width:min(32%,420px);display:flex;flex-direction:column;justify-content:center;padding:4.5rem 0 1rem;text-align:center;color:#183f47}
+  .scripture{font-family:Georgia,'Batang','바탕',serif;font-size:clamp(1.05rem,1.3vw,1.5rem);font-weight:500;letter-spacing:-.035em;line-height:1.6;margin:auto;word-break:keep-all;text-wrap:pretty;color:#183f47;text-shadow:none}
   .scripture span{display:block}
-  .slide-ref{margin-top:1rem;font-size:1rem;font-weight:600;color:#385b60;letter-spacing:.04em}
-  .slider-controls{position:absolute;inset:auto 0 1.3rem;z-index:2;display:flex;align-items:center;justify-content:center;gap:.7rem}
+  .slide-ref{margin-top:.8rem;font-size:1rem;font-weight:600;color:#385b60;letter-spacing:.04em;text-shadow:none}
+  .slider-controls{position:absolute;inset:auto 0 1.3rem;z-index:4;display:flex;align-items:center;justify-content:center;gap:.7rem}
   .slider-btn{width:44px;height:44px;border-radius:50%;border:1px solid #395a5266;background:#ffffffc9;color:#254d4e;font-size:1.3rem;cursor:pointer}
   .slider-play{font-size:.8rem}
   .slider-dots{list-style:none;display:flex;gap:0;padding:0}
@@ -101,11 +127,22 @@ import slides from '../data/hero-slides.json';
     .slider-track{min-height:0}
     .slide{position:relative;inset:auto;display:block}
     .slide.is-active{display:block}
-    .slide-art{position:relative;inset:auto;display:block;width:100%;height:clamp(210px,60vw,280px);object-position:center 45%}
+    .slide-fill{inset:-8%}
+    .slide-art{position:relative;inset:auto;display:block;width:100%;max-width:100%;height:auto;max-height:68vh;object-fit:contain;object-position:center}
     .slide::after{display:none}
-    .slide-text{min-height:310px;padding:1.2rem 1rem 5rem}
+    .slide-art{height:auto;max-height:none}
+    .slide-text{position:relative;inset:auto;width:100%;display:block;padding:1.2rem 1rem 4.4rem;background:#fbfaf5;color:#183f47}
     .scripture{max-width:100%;font-size:1.05rem;line-height:1.85}
     .slide-ref{font-size:.85rem;margin-top:1rem}
   }
   @media(prefers-reduced-motion:reduce){.slide.is-active{animation:none}}
+</style>
+
+<style is:global>
+  /* 제목·설명 없이 사진만 올린 슬라이드: 사진이 폭 전체를 쓰고 문구·경계 페이드가 사라진다.
+     Astro는 컴포넌트 스코프 스타일에서 템플릿에 없는 클래스를 제거하므로 전역 스타일로 둔다. */
+  .slide.photo-only .slide-art{inset:0;width:100%;max-width:100%}
+  .slide.photo-only .slide-fill{display:none}
+  .slide.photo-only::after{display:none}
+  .slide.photo-only .slide-text{display:none}
 </style>
