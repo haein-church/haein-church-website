@@ -11,7 +11,7 @@ export function getStaticPaths(){
 }
 const {board,items,current,total,count}=Astro.props;
 // 사진·영상 게시판은 바둑판 미리보기를 기본으로 보여준다.
-const mediaBoard=/(사진|갤러리|동영상|영상|찬양)/.test(board.name)||['29','31','38','53','61'].includes(board.id);
+const mediaBoard=/(사진|갤러리|동영상|영상|찬양)/.test(board.name)||['29','31','38','53','61'].includes(board.id)||board.group==='부서소개';
 const siblings=groups.find(g=>g.name===board.group)?.children.filter(item=>item.visible!==false)??[];
 const pageUrl=(n:number)=>`/boards/${board.id}/${n===1?'':n+'/'}`;
 ---

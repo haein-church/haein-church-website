@@ -24,7 +24,9 @@ export function applyContentEdits(original:ArchiveRecord[],entries:Record<string
   const dropped=new Set(parseDroppedImages(edit.bodyText));
   const bodyText=stripDroppedImages(edit.bodyText);
   const escape=(value:string)=>value.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
-  const images=edit.addedFiles.filter(file=>/\.(jpe?g|png|webp|gif)$/i.test(file.url));
+  // storage: 주소는 로그인한 관리자만 서명 주소로 바꿀 수 있으므로 정적 HTML에는 넣지 않는다.
+  // (공개 화면에서는 live-content.ts 가 서명 주소로 바꿔 보여 준다.)
+  const images=edit.addedFiles.filter(file=>!file.url.startsWith('storage:')&&/\.(jpe?g|png|webp|gif)$/i.test(file.url));
   const videos=edit.addedFiles.filter(file=>/\.mp4$/i.test(file.url)&&!file.url.startsWith('storage:')).map(file=>`<video controls preload="metadata" playsinline src="${escape(file.url)}" style="max-width:100%"></video>`).join('');
   const preserve=edit.replaceBody===false&&record;
   const keptImages=(record?.images??[]).filter(url=>!dropped.has(url));

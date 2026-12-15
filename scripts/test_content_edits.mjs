@@ -18,3 +18,9 @@ test('title edits preserve original formatting; body edits escape code and prese
  assert.equal(applyContentEdits([original],{[original.key]:{...edit,hidden:true}}).length,0);
  assert.deepEqual(applyContentEdits([original],{}),[original]);
 });
+test('storage attachments are not written into static html (live content signs them)',()=>{
+ const edit={...original,bodyText:'',replaceBody:true,hidden:false,addedFiles:[{name:'새 사진.jpg',url:'storage:user/uuid.jpg'},{name:'문서.pdf',url:'storage:user/uuid.pdf'}]};
+ const result=applyContentEdits([original],{[original.key]:edit})[0];
+ assert.ok(!result.html.includes('storage:'));
+ assert.ok(!JSON.stringify(result.files).includes('storage:'));
+});
