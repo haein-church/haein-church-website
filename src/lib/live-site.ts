@@ -1,6 +1,7 @@
 import {membershipClient} from './membership';
 import {resolveMediaUrl,type Slide} from './online-cms';
 import {isImageMedia} from './media-kind';
+import {applyLiveRecord} from './live-content';
 import baseMenu from '../data/site-menu.json';
 type Item={name:string;kind:'board'|'page';id:string;visible?:boolean};
 type Group={name:string;slug:string;description:string;visible?:boolean;children:Item[]};
@@ -27,9 +28,10 @@ async function slides(items:Slide[]){const container=document.getElementById('he
 }
 function updateLists(records:any[]){for(const record of records){document.querySelectorAll<HTMLElement>('[data-post-key]').forEach(row=>{if(row.dataset.postKey!==record.key)return;if(record.hidden){row.hidden=true;return;}const title=row.querySelector('.title');if(title)title.textContent=record.title;const date=row.querySelector('.date');if(date)date.textContent=record.date??'';});}}
 async function existingRecord(records:any[]){const main=document.querySelector<HTMLElement>('main[data-record-key]');if(!main)return;const record=records.find(record=>record.key===main.dataset.recordKey);if(!record)return;if(record.hidden){main.replaceChildren(node('p','현재 공개하지 않는 자료입니다.'));return;}
- const heading=main.querySelector('h1')??document.querySelector('.church-heading h1');if(heading)heading.textContent=record.title;
- const body=main.querySelector<HTMLElement>('[data-record-body]');if(body&&record.replaceBody){const originals=Array.from(body.querySelectorAll('img,video,audio')).map(element=>element.cloneNode(true));body.replaceChildren();const text=node('div',record.bodyText??'');text.className='live-body';body.append(text,...originals);}
- const container=main.querySelector<HTMLElement>('[data-record-media]');if(container)await media(container,record.addedFiles);
+ // 본문·사진 반영은 live-content.ts 의 applyLiveRecord 하나만 사용한다(예전에는 페이지 스크립트와 둘 다 반영해 사진이 두 번 보였다).
+ const body=main.querySelector<HTMLElement>('[data-record-body]');if(!body)return;
+ const heading=document.getElementById('live-title')??main.querySelector('h1')??document.querySelector('.church-heading h1');
+ await applyLiveRecord(record,heading as HTMLElement|null,body);
 }
 function listPosts(target:HTMLElement,records:any[],heading=true){target.replaceChildren();if(heading&&records.length)target.append(node('h2','새로 올라온 자료'));const list=node('ul');list.className='live-new-posts';for(const record of records.filter(record=>!record.hidden).sort((a,b)=>(b.date??'').localeCompare(a.date??'')||String(b.updatedAt??'').localeCompare(a.updatedAt??''))){const row=node('li'),link=node('a',record.title+(record.date?' · '+record.date:''));link.href=postUrl(record);row.append(link);list.append(row);}target.append(list);}
 async function genericPages(records:any[],groups:Group[]){const query=new URLSearchParams(location.search);const generic=document.getElementById('online-record');if(generic){const key=query.get('key'),record=records.find(record=>record.key===key);generic.replaceChildren();if(!record||record.hidden){generic.append(node('p','공개된 자료를 찾지 못했습니다.'));return;}generic.append(node('h1',record.title),node('p',record.date??''));const body=node('div',record.bodyText??'');body.className='live-body';generic.append(body);const files=node('div');generic.append(files);await media(files,record.addedFiles);const back=node('a','← 게시판으로');back.href=record.kind==='post'?itemUrl({id:record.boardId,kind:'board',name:''}):'/';generic.append(back);}

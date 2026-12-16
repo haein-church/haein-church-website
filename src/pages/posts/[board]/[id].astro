@@ -15,12 +15,6 @@ const newer=siblings[position-1],older=siblings[position+1];
   <div class="back"><a href={`/boards/${record.boardId}/`}>← {record.boardName} 목록</a></div>
  </main>
 </Layout>
-<script>
- import { applyLiveContent } from '../../../lib/live-content';
- const main = document.querySelector<HTMLElement>('[data-record-key]');
- const body = main?.querySelector<HTMLElement>('[data-live-body]');
- if (main && body) applyLiveContent(main.dataset.recordKey!, document.getElementById('live-title'), body);
-</script>
 <style>
 .article-wrap{max-width:960px;margin:0 auto;padding:2.5rem 1.5rem 4rem}.breadcrumb{font-size:.85rem;color:#67778d;margin-bottom:2rem}.breadcrumb a{color:#1a4fa0}.article-header{display:block;position:static;height:auto;padding:0 0 1.6rem;border-bottom:1px solid #dce3ec;margin-bottom:2rem}.article-header h1{font-size:clamp(1.6rem,4vw,2.2rem);line-height:1.5;color:#173d71;overflow-wrap:anywhere}.article-header p{display:flex;gap:1rem;color:#7a8595;margin-top:.8rem;font-size:.85rem}.article-nav{display:grid;border-top:1px solid #e2e7ef;margin-top:2.5rem}.article-nav a{padding:1rem;border-bottom:1px solid #e2e7ef;font-size:.9rem}.article-nav a:hover{background:#f4f7fb}.back{display:flex;justify-content:space-between;gap:1rem;margin-top:2rem}.back a{color:#1a4fa0}.source{font-size:.85rem}
 </style>

@@ -113,42 +113,43 @@
       "description": "함께 부르는 찬양과 예배의 기록입니다."
     },
     {
-      "name": "교육/훈련",
+      "name": "교육·훈련",
       "children": [
         {
           "name": "새가족반",
           "kind": "board",
           "id": "19",
           "url": "https://haein-church.onmam.com/bbs/bbsList/19",
-          "group": "교육/훈련"
+          "group": "교육·훈련"
+        },
+        {
+          "name": "성경공부반",
+          "kind": "board",
+          "id": "60",
+          "url": "https://haein-church.onmam.com/bbs/bbsList/60",
+          "group": "교육·훈련"
         },
         {
           "name": "제자훈련",
           "kind": "board",
           "id": "20",
           "url": "https://haein-church.onmam.com/bbs/bbsList/20",
-          "group": "교육/훈련"
+          "group": "교육·훈련"
         },
         {
           "name": "사역훈련",
           "kind": "board",
           "id": "21",
           "url": "https://haein-church.onmam.com/bbs/bbsList/21",
-          "group": "교육/훈련"
+          "group": "교육·훈련"
         },
         {
           "name": "수련회동영상",
           "kind": "board",
           "id": "53",
           "url": "https://haein-church.onmam.com/bbs/bbsList/53",
-          "group": "교육/훈련"
-        },
-        {
-          "name": "성경공부기초반",
-          "kind": "board",
-          "id": "60",
-          "url": "https://haein-church.onmam.com/bbs/bbsList/60",
-          "group": "교육/훈련"
+          "group": "교육·훈련",
+          "visible": false
         }
       ],
       "slug": "training",
@@ -229,45 +230,55 @@
         }
       ],
       "slug": "groups",
-      "description": "서로의 삶을 돌보고 믿음을 나누는 사랑방입니다."
+      "description": "서로의 삶을 돌보고 믿음을 나누는 사랑방입니다.",
+      "visible": false
     },
     {
-      "name": "부서소개",
+      "name": "부서·사랑방",
       "children": [
         {
-          "name": "어린이부",
+          "name": "교회학교",
           "kind": "board",
           "id": "25",
           "url": "https://haein-church.onmam.com/bbs/bbsList/25",
-          "group": "부서소개"
+          "group": "부서·사랑방"
         },
         {
           "name": "청소년부",
           "kind": "board",
           "id": "26",
           "url": "https://haein-church.onmam.com/bbs/bbsList/26",
-          "group": "부서소개"
+          "group": "부서·사랑방",
+          "visible": false
         },
         {
           "name": "청년부",
           "kind": "board",
           "id": "27",
           "url": "https://haein-church.onmam.com/bbs/bbsList/27",
-          "group": "부서소개"
+          "group": "부서·사랑방"
         },
         {
           "name": "여신도회",
           "kind": "board",
           "id": "49",
           "url": "https://haein-church.onmam.com/bbs/bbsList/49",
-          "group": "부서소개"
+          "group": "부서·사랑방"
         },
         {
           "name": "남신도회",
           "kind": "board",
           "id": "50",
           "url": "https://haein-church.onmam.com/bbs/bbsList/50",
-          "group": "부서소개"
+          "group": "부서·사랑방"
+        },
+        {
+          "name": "사랑방",
+          "kind": "board",
+          "id": "local-a0e58663-aac1-417f-9a78-aac0609832e6",
+          "url": "",
+          "group": "부서·사랑방",
+          "visible": true
         }
       ],
       "slug": "departments",
@@ -323,7 +334,8 @@
           "kind": "board",
           "id": "31",
           "url": "https://haein-church.onmam.com/bbs/bbsList/31",
-          "group": "커뮤니티"
+          "group": "커뮤니티",
+          "visible": false
         },
         {
           "name": "자유게시판",

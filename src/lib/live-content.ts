@@ -3,8 +3,8 @@
 import { membershipClient } from './membership';
 import { resolveMediaUrl } from './online-cms';
 
-type LiveFile = { name: string; url: string; mime?: string };
-type LiveRecord = {
+export type LiveFile = { name: string; url: string; mime?: string };
+export type LiveRecord = {
   title?: string; bodyText?: string; replaceBody?: boolean; hidden?: boolean; addedFiles?: LiveFile[];
 };
 
@@ -19,7 +19,7 @@ function stripDropped(text: string) {
   return String(text ?? '').replace(/<!--haein:drop=(.*?)-->/g, '');
 }
 
-function appendFile(container: HTMLElement, name: string, url: string) {
+function fileElement(name: string, url: string) {
   // 서명된 주소에는 ?token=... 이 붙으므로 확장자 판단은 물음표 앞부분으로 한다.
   const path = url.split('?')[0];
   const type = /\.mp4$/i.test(name) || /\.mp4$/i.test(path) ? 'video'
@@ -28,18 +28,58 @@ function appendFile(container: HTMLElement, name: string, url: string) {
     const video = document.createElement('video');
     video.src = url; video.controls = true; video.preload = 'metadata'; video.playsInline = true;
     video.style.maxWidth = '100%'; video.style.display = 'block'; video.style.margin = '1rem auto';
-    container.append(video);
-  } else if (type === 'image') {
+    return video;
+  }
+  if (type === 'image') {
     // 사진은 자르지 않고 원본 비율 그대로 보여 준다.
     const image = document.createElement('img');
     image.src = url; image.alt = name; image.loading = 'lazy';
     image.style.maxWidth = '100%'; image.style.height = 'auto'; image.style.display = 'block'; image.style.margin = '1rem auto';
-    container.append(image);
-  } else {
-    const link = document.createElement('a');
-    link.href = url; link.textContent = name; link.target = '_blank'; link.rel = 'noopener noreferrer';
-    const item = document.createElement('p'); item.append(link);
-    container.append(item);
+    return image;
+  }
+  const link = document.createElement('a');
+  link.href = url; link.textContent = name; link.target = '_blank'; link.rel = 'noopener noreferrer';
+  const item = document.createElement('p'); item.append(link);
+  return item;
+}
+
+// 저장된 자료 하나를 본문에 반영한다. 사진(원본 + 새로 붙인 사진)을 위에, 글을 아래에 둔다.
+// 게시글·안내 페이지 모두 이 함수 하나만 쓴다.
+export async function applyLiveRecord(record: LiveRecord, titleElement: HTMLElement | null, body: HTMLElement) {
+  if (record.hidden) return;
+  if (titleElement && record.title) titleElement.textContent = record.title;
+
+  // 관리자가 글에서 뺀 사진은 본문을 다시 만들지 않아도 먼저 지운다.
+  const dropped = droppedImages(record.bodyText ?? '');
+  if (dropped.size) {
+    for (const image of [...body.querySelectorAll('img')]) {
+      if (dropped.has(image.getAttribute('src') ?? '')) (image.closest('a') ?? image).remove();
+    }
+  }
+
+  const added: HTMLElement[] = [];
+  for (const file of record.addedFiles ?? []) {
+    const url = await resolveMediaUrl(file.url);
+    if (url) added.push(fileElement(file.name, url));
+  }
+
+  if (record.replaceBody !== false && typeof record.bodyText === 'string') {
+    // 원본 사진·영상은 본문이 바뀌어도 그대로 남긴다.
+    const originals = [...body.querySelectorAll('img,video,iframe,audio,a[href*="/onmam-assets/"]')].map(node => node.cloneNode(true) as HTMLElement);
+    body.replaceChildren();
+    // 사진이 위, 글이 아래.
+    body.append(...originals, ...added);
+    const text = stripDropped(record.bodyText);
+    if (text.trim()) {
+      for (const line of text.split('\n')) {
+        const paragraph = document.createElement('p');
+        paragraph.textContent = line || ' ';
+        body.append(paragraph);
+      }
+    }
+  } else if (added.length) {
+    // 본문을 다시 쓰지 않는 경우(사진만 새로 붙임)에도 사진은 글 위에 둔다.
+    body.prepend(...added);
   }
 }
 
@@ -49,39 +89,7 @@ export async function applyLiveContent(key: string, titleElement: HTMLElement | 
     if (!client) return;
     const { data, error } = await client.rpc('read_church_content', { requested_keys: [key] });
     if (error || !Array.isArray(data) || !data[0]) return;
-    const record = data[0] as LiveRecord;
-    if (record.hidden) return;
-
-    if (titleElement && record.title) titleElement.textContent = record.title;
-
-    // 관리자가 글에서 뺀 사진은 본문을 다시 만들지 않아도 먼저 지운다.
-    const dropped = droppedImages(record.bodyText ?? '');
-    if (dropped.size) {
-      for (const image of [...body.querySelectorAll('img')]) {
-        if (dropped.has(image.getAttribute('src') ?? '')) (image.closest('a') ?? image).remove();
-      }
-    }
-
-    if (record.replaceBody !== false && typeof record.bodyText === 'string') {
-      // 원본 사진·영상·iframe 은 본문이 바뀌어도 그대로 남긴다.
-      const media = [...body.querySelectorAll('.video-sources,img,video,iframe,audio,a[href*="/onmam-assets/"]')].map(node => node.cloneNode(true) as HTMLElement);
-      body.replaceChildren();
-      // 본문이 비어 있으면 빈 문단을 만들지 않는다. 사진만 올린 경우 사진만 깔끔하게 보인다.
-      const text = stripDropped(record.bodyText);
-      if (text.trim()) {
-        for (const line of text.split('\n')) {
-          const paragraph = document.createElement('p');
-          paragraph.textContent = line || ' ';
-          body.append(paragraph);
-        }
-      }
-      body.append(...media);
-    }
-
-    for (const file of record.addedFiles ?? []) {
-      const url = await resolveMediaUrl(file.url);
-      if (url) appendFile(body, file.name, url);
-    }
+    await applyLiveRecord(data[0] as LiveRecord, titleElement, body);
   } catch {
     // 연결이 안 되면 정적 내용을 그대로 보여 준다.
   }

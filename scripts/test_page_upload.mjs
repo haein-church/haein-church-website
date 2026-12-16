@@ -20,7 +20,9 @@ test('page upload: photo and link attachments save and become publicly readable'
   await db.query('insert into private.church_admins(user_id,is_master) values($1,true)',[admin]);
   await actor('authenticated',admin);
   const menus={groups:[{name:'해인교회소개',slug:'about',description:'',children:[{name:'비전',id:'4',kind:'page'}]}]};
-  const revision=(await db.query("select public.save_church_site('menus',$1,0) as revision",[menus])).rows[0].revision;
+  // 메뉴 개편 마이그레이션이 revision 을 올려 두므로 현재 값을 읽어서 저장한다.
+  const current=(await db.query("select revision from public.church_cms_site where id='main'")).rows[0].revision;
+  const revision=(await db.query("select public.save_church_site('menus',$1,$2) as revision",[menus,current])).rows[0].revision;
   const path=admin+'/00000000-0000-4000-8000-000000000009.jpg';
   await db.query("insert into storage.objects values(1,'church-media',$1)",[path]);
   await db.query("insert into public.church_cms_assets(object_path,owner_key,name,mime,bytes) values($1,'page-4','비전 사진.jpg','image/jpeg',1234)",[path]);
