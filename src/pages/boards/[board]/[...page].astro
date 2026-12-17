@@ -2,6 +2,7 @@
 import Layout from '../../../layouts/Layout.astro';
 import BoardList from '../../../components/BoardList.astro';
 import PostGrid from '../../../components/PostGrid.astro';
+import SarangHub from '../../../components/SarangHub.astro';
 import { boards, groups, postsFor, menuUrl, isBoardArchived } from '../../../lib/onmam';
 export function getStaticPaths(){
  return boards.flatMap(board=>{
@@ -12,11 +13,14 @@ export function getStaticPaths(){
 const {board,items,current,total,count}=Astro.props;
 // 사진·영상 게시판은 바둑판 미리보기를 기본으로 보여준다.
 const parentGroup=groups.find(group=>group.children.some(item=>item.kind==='board'&&item.id===board.id));
-const mediaBoard=/(사진|갤러리|동영상|영상|찬양)/.test(board.name)||['29','31','38','53','61'].includes(board.id)||parentGroup?.slug==='departments';
+const mediaBoard=/(사진|갤러리|동영상|영상|찬양)/.test(board.name)||['29','31','38','53','61'].includes(board.id)||parentGroup?.slug==='departments'||parentGroup?.slug==='groups';
+// 사랑방 허브 게시판(부서·사랑방 > 사랑방)은 10개 사랑방 아이콘 안내판을 보여 준다.
+const isSarangHub=board.id==='local-a0e58663-aac1-417f-9a78-aac0609832e6';
 const siblings=groups.find(g=>g.name===board.group)?.children.filter(item=>item.visible!==false)??[];
 const pageUrl=(n:number)=>`/boards/${board.id}/${n===1?'':n+'/'}`;
 ---
 <Layout title={`${board.name} - 해인교회`}>
+ {isSarangHub ? <SarangHub/> : (<>
  <div class="page-heading"><p>{board.group}</p><h1>{board.name}</h1></div>
  <main class="board-wrap" data-live-board={board.id} data-first-page={current===1?'true':'false'}>
   <section data-live-posts></section>
@@ -24,6 +28,7 @@ const pageUrl=(n:number)=>`/boards/${board.id}/${n===1?'':n+'/'}`;
   {isBoardArchived(board.id)||count>0||board.id.startsWith('local-') ? <><div class="board-meta"><p>보관된 글 <strong>{count}</strong>개</p><a href="/boards/">전체 게시판 보기 →</a></div>{mediaBoard ? <div class="board-view" data-board-view><div class="view-switch" role="group" aria-label="보기 방식"><button type="button" data-view="grid" aria-pressed="true">사진으로 보기</button><button type="button" data-view="list" aria-pressed="false">목록으로 보기</button></div><div data-view-panel="grid"><PostGrid items={items}/></div><div data-view-panel="list" hidden><BoardList items={items}/></div></div> : <BoardList items={items}/>}</> : <section class="archive-pending"><h2>기존 홈페이지의 자료를 정리하고 있습니다.</h2><p>이 게시판의 글은 온맘닷컴 홈페이지에서 확인하실 수 있습니다.</p><a href={board.url} target="_blank" rel="noopener noreferrer">기존 {board.name} 게시판 보기 ↗</a></section>}
   {total>1&&<nav class="pagination" aria-label="게시판 페이지">{current>1&&<a href={pageUrl(current-1)}>← 이전</a>}{Array.from({length:total},(_,i)=>i+1).filter(n=>n===1||n===total||Math.abs(n-current)<=2).map((n,i,list)=><>{i>0&&n-list[i-1]>1&&<span>…</span>}<a href={pageUrl(n)} aria-current={n===current?'page':undefined}>{n}</a></>)}{current<total&&<a href={pageUrl(current+1)}>다음 →</a>}</nav>}
  </main>
+ </>)}
 </Layout>
 <script>
  document.querySelectorAll<HTMLElement>('[data-board-view]').forEach(root=>{
