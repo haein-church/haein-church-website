@@ -26,10 +26,11 @@ const siblings = parent?.children.filter(item => item.visible !== false) ?? [];
       <ul class="sarang-grid">
         {rooms.map(room => (
           <li>
-            <a class="sarang-card" href={`/boards/${room.id}/`} style={`background:${colors[room.id] ?? '#f5efe6'}`}>
+            {/* 관리자 요청(2026-12-21): 사랑방 아이콘은 클릭해 이동하지 않고 그림만 보여 준다. */}
+            <div class="sarang-card" style={`background:${colors[room.id] ?? '#f5efe6'}`}>
               <img src={`/brand/sarangbang/${room.id}.png`} alt="" width="64" height="64" loading="lazy"/>
               <span>{room.name}</span>
-            </a>
+            </div>
           </li>
         ))}
       </ul>
@@ -49,10 +50,9 @@ const siblings = parent?.children.filter(item => item.visible !== false) ?? [];
   .sarang-inner{position:relative;max-width:980px;margin:0 auto;text-align:center}
   .sarang-grid{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.1rem 1.2rem;margin:0;padding:0}
   .sarang-grid li{min-width:0}
-  .sarang-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;padding:1rem .5rem .95rem;border-radius:20px;color:#0b462a;text-decoration:none;transition:transform .15s ease,box-shadow .15s ease}
+  .sarang-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;padding:1rem .5rem .95rem;border-radius:20px;color:#0b462a;cursor:default}
   .sarang-card img{display:block;width:64px;height:64px;border-radius:6px}
   .sarang-card span{font-size:clamp(.82rem,1.5vw,1.02rem);font-weight:800;letter-spacing:-.03em;line-height:1.3;word-break:keep-all}
-  .sarang-card:hover,.sarang-card:focus-visible{transform:translateY(-3px);box-shadow:0 8px 18px #173d7126}
   .sarang-back{max-width:980px;margin:2.2rem auto 0;text-align:left;position:relative;z-index:1}
   .sarang-back a{color:#0b462a;font-size:.95rem}
   .sarang-deco{position:absolute;pointer-events:none;user-select:none}
