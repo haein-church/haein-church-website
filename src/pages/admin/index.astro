@@ -61,7 +61,7 @@ import Layout from '../../layouts/Layout.astro';
     <!-- 관리자 관리 -->
     <div class="requests-section admins-section" id="adminsSection" hidden>
       <div class="requests-header"><h2>관리자 관리</h2></div>
-      <p class="review-help">관리자는 글·메뉴·파일·링크·슬라이더를 모두 수정하고 삭제할 수 있습니다. 마스터 관리자만 관리자를 추가하거나 뺄 수 있습니다. 추가할 사람은 먼저 사이트에 회원가입을 해야 합니다.</p>
+      <p class="review-help">관리자는 글·메뉴·파일·링크·슬라이더를 모두 수정하고 삭제할 수 있습니다. 주 관리자만 관리자를 추가·삭제하거나 주 관리자로 지정할 수 있습니다. 추가할 사람은 먼저 사이트에 회원가입을 해야 합니다.</p>
       <ul id="adminList"></ul>
       <form id="adminAddForm" hidden class="review-tools">
         <label>추가할 이메일 <input id="adminEmail" type="email" required maxlength="254"/></label>
@@ -247,8 +247,18 @@ import Layout from '../../layouts/Layout.astro';
       if (error) { info.textContent = '관리자 목록을 불러오지 못했습니다.'; return; }
       for (const row of (data ?? []) as { user_id: string; email: string; is_master: boolean }[]) {
         const item = document.createElement('li');
-        item.append(document.createTextNode(row.email + (row.is_master ? '  (마스터)' : '')));
+        item.append(document.createTextNode(row.email + (row.is_master ? '  (주 관리자)' : '')));
         if (isMaster && !row.is_master) {
+          const promote = document.createElement('button');
+          promote.type = 'button';
+          promote.textContent = '주 관리자로 지정';
+          promote.addEventListener('click', async () => {
+            if (!confirm(row.email + ' 님을 주 관리자로 지정할까요? 메뉴·대표 페이지·관리자 관리까지 모든 권한을 함께 갖게 됩니다.')) return;
+            const result = await client.rpc('set_church_master', { target: row.user_id, make_master: true });
+            info.textContent = result.error ? result.error.message : row.email + ' 님을 주 관리자로 지정했습니다.';
+            await renderAdmins();
+          });
+          item.append(' ', promote);
           const remove = document.createElement('button');
           remove.type = 'button';
           remove.textContent = '삭제';
