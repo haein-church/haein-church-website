@@ -1,47 +1,52 @@
 ---
-import { groups } from '../lib/onmam';
+import { groups, menuUrl } from '../lib/onmam';
 // 사랑방 10개 방(게시판). 화면에 보여 주는 순서는 사랑방 안내판과 같게 둔다.
+const HUB_BOARD = 'local-a0e58663-aac1-417f-9a78-aac0609832e6';
 const order = ['40', '41', '42', '43', '44', '46', '62', '63', '48', '47'];
 const colors: Record<string, string> = {
-  '40': '#fcdbd2',
-  '41': '#fdf0d6',
-  '42': '#edf1e3',
-  '43': '#e9f4fa',
-  '44': '#dee0ef',
-  '46': '#f5e8d4',
-  '62': '#f9e5ca',
-  '63': '#fdf4d2',
-  '48': '#fae9fa',
-  '47': '#eef3d3',
+  '40': '#fcdbd2', '41': '#fdf0d6', '42': '#edf1e3', '43': '#e9f4fa', '44': '#dee0ef',
+  '46': '#f5e8d4', '62': '#f9e5ca', '63': '#fdf4d2', '48': '#fae9fa', '47': '#eef3d3',
 };
 const hub = groups.find(group => group.slug === 'groups');
 const rooms = order
   .map(id => hub?.children.find(item => item.id === id))
   .filter((item): item is NonNullable<typeof item> => Boolean(item));
+// 해인교회소개-비전 페이지처럼 묶음 이름·제목 띠 + 형제 탭 + 내용 순서로 보여 준다.
+const parent = groups.find(group => group.children.some(item => item.id === HUB_BOARD));
+const siblings = parent?.children.filter(item => item.visible !== false) ?? [];
 ---
-<section class="sarang-hub" aria-label="사랑방">
-  <img class="sarang-deco sarang-deco-leaf" src="/brand/sarangbang/leaf-top.png" alt="" aria-hidden="true"/>
-  <img class="sarang-deco sarang-deco-plant" src="/brand/sarangbang/leaf-bottom.png" alt="" aria-hidden="true"/>
-  <img class="sarang-deco sarang-deco-church" src="/brand/sarangbang/church-bottom.png" alt="" aria-hidden="true"/>
-  <div class="sarang-inner">
-    <h1 class="sarang-title">사랑방</h1>
-    <ul class="sarang-grid">
-      {rooms.map(room => (
-        <li>
-          <a class="sarang-card" href={`/boards/${room.id}/`} style={`background:${colors[room.id] ?? '#f5efe6'}`}>
-            <img src={`/brand/sarangbang/${room.id}.png`} alt="" width="64" height="64" loading="lazy"/>
-            <span>{room.name}</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-    <p class="sarang-back"><a href="/boards/">← 게시판으로</a></p>
-  </div>
-</section>
+<header class="church-heading"><p>{parent?.name ?? '부서·사랑방'}</p><h1>사랑방</h1></header>
+<main class="church-wrap">
+  <nav aria-label={`${parent?.name ?? '부서·사랑방'} 메뉴`}>{siblings.map(item => <a href={menuUrl(item)} aria-current={item.id === HUB_BOARD ? 'page' : undefined}>{item.name}</a>)}</nav>
+  <section class="sarang-hub" aria-label="사랑방">
+    <img class="sarang-deco sarang-deco-leaf" src="/brand/sarangbang/leaf-top.png" alt="" aria-hidden="true"/>
+    <img class="sarang-deco sarang-deco-plant" src="/brand/sarangbang/leaf-bottom.png" alt="" aria-hidden="true"/>
+    <img class="sarang-deco sarang-deco-church" src="/brand/sarangbang/church-bottom.png" alt="" aria-hidden="true"/>
+    <div class="sarang-inner">
+      <ul class="sarang-grid">
+        {rooms.map(room => (
+          <li>
+            <a class="sarang-card" href={`/boards/${room.id}/`} style={`background:${colors[room.id] ?? '#f5efe6'}`}>
+              <img src={`/brand/sarangbang/${room.id}.png`} alt="" width="64" height="64" loading="lazy"/>
+              <span>{room.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      <p class="sarang-back"><a href="/boards/">← 게시판으로</a></p>
+    </div>
+  </section>
+</main>
 <style>
-  .sarang-hub{position:relative;overflow:hidden;background:#f9f4f0;padding:3.5rem 1.25rem 10rem}
+  .church-heading{background:#f0f5fc;padding:3rem max(1.5rem,calc((100% - 1000px)/2));border-bottom:1px solid #e1e8f4}
+  .church-heading p{font-size:.9rem;color:#587399;margin-bottom:.5rem}
+  .church-heading h1{font-size:2.2rem;color:#163c73}
+  .church-wrap{max-width:1048px;margin:auto;padding:2rem 1.5rem 4rem}
+  .church-wrap nav{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:2.5rem}
+  .church-wrap nav a{padding:.55rem .9rem;border:1px solid #d9e2ee;border-radius:5px;font-size:.9rem}
+  .church-wrap nav a[aria-current]{background:#1a4fa0;color:#fff;border-color:#1a4fa0}
+  .sarang-hub{position:relative;overflow:hidden;background:#f9f4f0;padding:2.25rem 1.25rem 8rem;border-radius:8px}
   .sarang-inner{position:relative;max-width:980px;margin:0 auto;text-align:center}
-  .sarang-title{font-size:clamp(2.4rem,7vw,4rem);font-weight:900;letter-spacing:-.04em;color:#014037;margin:0 0 2.4rem}
   .sarang-grid{list-style:none;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1.1rem 1.2rem;margin:0;padding:0}
   .sarang-grid li{min-width:0}
   .sarang-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;padding:1rem .5rem .95rem;border-radius:20px;color:#0b462a;text-decoration:none;transition:transform .15s ease,box-shadow .15s ease}

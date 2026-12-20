@@ -7,7 +7,7 @@ test('menu changes requested on 2026-12-17',()=>{
  const menu=JSON.parse(readFileSync('src/data/site-menu.json','utf8'));
  const g=slug=>menu.groups.find(group=>group.slug===slug);
  assert.equal(g('training').name,'교육·훈련');
- assert.deepEqual(g('training').children.filter(c=>c.visible!==false).map(c=>c.name),['새가족반','성경공부반','제자훈련','사역훈련']);
+ assert.deepEqual(g('training').children.filter(c=>c.visible!==false).map(c=>c.name),['새가족반','성경공부반','제자훈련반','사역훈련반']);
  assert.equal(g('groups').visible,false);
  assert.equal(g('departments').name,'부서·사랑방');
  assert.deepEqual(g('departments').children.filter(c=>c.visible!==false).map(c=>c.name),['교회학교','청년부','여신도회','남신도회','사랑방']);
