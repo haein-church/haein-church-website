@@ -111,10 +111,106 @@ async function refreshHomeMoments(records:any[],groups:Group[]){
  items.sort((a,b)=>b.date.localeCompare(a.date)||a.order-b.order);
  box.replaceChildren(...items.slice(0,3).map(item=>item.card));
 }
+const BOARD_PER_PAGE=15;
+type BoardItem={key:string;title:string;date:string;href:string;images?:string[];video?:string;text?:string};
+async function boardArchive(id:string):Promise<BoardItem[]|null>{
+ try{const response=await fetch('/boards/'+encodeURIComponent(id)+'/list.json',{cache:'no-store'});if(!response.ok||!(response.headers.get('content-type')??'').includes('json'))return null;const data=await response.json();return Array.isArray(data.items)?data.items:[];}catch{return null;}
+}
+async function liveBoardItems(records:any[],id:string):Promise<BoardItem[]>{
+ const posts=postSort(records.filter((record:any)=>record.kind==='post'&&String(record.boardId)===id&&!/^\d+$/.test(String(record.id??''))));
+ const items:BoardItem[]=[];
+ for(const record of posts){
+  const images:string[]=[];let video='';
+  for(const file of record.addedFiles??[]){
+   if(isImageMedia(file)){const url=await resolveMediaUrl(file.url??'');if(url)images.push(url);}
+   else if(!video&&(/^video\//.test(String(file.mime??''))||/\.(mp4|webm|mov)$/i.test(String(file.url??'')))){const url=await resolveMediaUrl(file.url??'');if(url)video=url;}
+  }
+  items.push({key:String(record.key),title:String(record.title??''),date:String(record.date??''),href:postUrl(record),images,video,text:String(record.bodyText??'').slice(0,400)});
+ }
+ return items;
+}
+// 게시판 목록 = 새 글(DB) + 보관 자료(빌드 색인). 한 페이지 15개로 숫자 페이지를 만들고,
+// 페이지 번호를 누르면 자리를 옮기지 않고 같은 화면에서 목록만 바꿔 그린다.
+async function paginateBoard(board:HTMLElement,records:any[]){
+ const id=board.dataset.liveBoard??'';const page=Number(board.dataset.page||'1');
+ const live=await liveBoardItems(records,id);
+ if(page>1){if(live.length){const merged=Math.floor((live.length+(page-1)*BOARD_PER_PAGE)/BOARD_PER_PAGE)+1;if(merged!==page)location.replace('/boards/'+encodeURIComponent(id)+'/?page='+merged);}return;}
+ if(!live.length)return;
+ const archive=await boardArchive(id);if(archive===null&&board.dataset.boardHub!=='true')return;
+ const items:BoardItem[]=[...live,...(archive??[])];
+ const totalPages=Math.max(1,Math.ceil(items.length/BOARD_PER_PAGE));
+ const view=board.querySelector<HTMLElement>('[data-board-view]');
+ const gridPanel=view?.querySelector<HTMLElement>('[data-view-panel="grid"]')??null;
+ const listPanel=view?.querySelector<HTMLElement>('[data-view-panel="list"]')??null;
+ Array.from(board.querySelectorAll<HTMLElement>(':scope > ul.post-list, :scope > .empty, :scope > nav.pagination')).forEach(element=>{element.style.display='none';});
+ const liveHost=board.querySelector<HTMLElement>(':scope > [data-live-posts]');if(liveHost)liveHost.style.display='none';
+ let tilesHost:HTMLElement|null=null;let rowsHost:HTMLElement|null=null;
+ if(view){
+  if(gridPanel){
+   const holder=gridPanel.querySelector<HTMLElement>('[data-post-grid]');
+   const old=gridPanel.querySelector<HTMLElement>('ul.post-grid');if(old)old.style.display='none';
+   if(holder){const host=node('div');host.className='board-tiles-host';holder.insertBefore(host,holder.querySelector('[data-lightbox]')??old??null);tilesHost=host;}
+   else{tilesHost=gridPanel;}
+  }
+  if(listPanel){const oldList=listPanel.querySelector<HTMLElement>('ul.post-list');if(oldList)oldList.style.display='none';const host=node('div');listPanel.append(host);rowsHost=host;}
+ }else{
+  const host=node('div');const meta=board.querySelector<HTMLElement>(':scope > .board-meta');
+  if(meta)meta.before(host);else board.append(host);rowsHost=host;
+ }
+ const pages=node('nav');pages.className='board-pages';pages.setAttribute('aria-label','게시판 페이지');
+ if(view)view.after(pages);else rowsHost!.after(pages);
+ const current=Math.max(1,Math.min(totalPages,Number(new URLSearchParams(location.search).get('page')||'1')));
+ const render=async(target:number)=>{
+  const slice=items.slice((target-1)*BOARD_PER_PAGE,target*BOARD_PER_PAGE);
+  if(tilesHost){
+   const ul=node('ul');ul.className='board-tiles';
+   for(const item of slice){
+    const li=node('li');li.dataset.postKey=item.key;
+    const a=node('a');a.href=item.href;a.title=item.title;a.setAttribute('aria-label',item.title);
+    a.dataset.tile='1';a.dataset.title=item.title;a.dataset.date=item.date;a.dataset.href=item.href;
+    a.dataset.images=JSON.stringify(item.images??[]);a.dataset.video=item.video??'';a.dataset.text=item.text??'';
+    const thumb=node('span');thumb.className='thumb';const images=item.images??[];
+    if(images.length){const image=node('img');image.src=images[0];image.alt='';image.loading='lazy';image.decoding='async';thumb.append(image);}
+    else if(item.video){const video=node('video');video.src=item.video+'#t=0.3';video.preload='metadata';video.muted=true;video.playsInline=true;video.setAttribute('aria-hidden','true');thumb.append(video);const play=node('span','▶');play.className='play';play.setAttribute('aria-hidden','true');thumb.append(play);}
+    else{const none=node('span','자료');none.className='no-thumb';thumb.append(none);}
+    if(images.length>1){const count=node('span',String(images.length));count.className='count';count.setAttribute('aria-hidden','true');thumb.append(count);}
+    a.append(thumb);li.append(a);ul.append(li);
+   }
+   tilesHost.replaceChildren(ul);
+  }
+  if(rowsHost){
+   const ul=node('ul');ul.className='board-rows';
+   for(const item of slice){
+    const li=node('li');li.dataset.postKey=item.key;
+    const a=node('a');a.href=item.href;
+    const title=node('span',item.title);title.className='title';
+    const date=node('span',item.date);date.className='date';
+    a.append(title,date);li.append(a);ul.append(li);
+   }
+   rowsHost.replaceChildren(ul);
+  }
+  pages.replaceChildren();
+  const link=(label:string,to:number,active:boolean)=>{const a=node('a',label);a.href=to===1?location.pathname:location.pathname+'?page='+to;a.dataset.livePage=String(to);if(active)a.setAttribute('aria-current','page');return a;};
+  if(target>1)pages.append(link('← 이전',target-1,false));
+  const shown:number[]=[];for(let k=1;k<=totalPages;k++)if(k===1||k===totalPages||Math.abs(k-target)<=2)shown.push(k);
+  shown.forEach((k,index)=>{if(index>0&&k-shown[index-1]>1){const gap=node('span','…');pages.append(gap);}pages.append(link(String(k),k,k===target));});
+  if(target<totalPages)pages.append(link('다음 →',target+1,false));
+  pages.hidden=totalPages<=1;
+ };
+ let shownPage=current;
+ await render(shownPage);
+ pages.addEventListener('click',event=>{
+  const target=event.target instanceof Element?event.target.closest<HTMLAnchorElement>('a[data-live-page]'):null;if(!target)return;event.preventDefault();
+  const next=Math.max(1,Math.min(totalPages,Number(target.dataset.livePage||'1')));if(next===shownPage)return;
+  shownPage=next;history.pushState({page:next},'',next===1?location.pathname:location.pathname+'?page='+next);
+  void render(next);window.scrollTo({top:Math.max(0,board.getBoundingClientRect().top+window.scrollY-16),behavior:'smooth'});
+ });
+ window.addEventListener('popstate',()=>{const next=Math.max(1,Math.min(totalPages,Number(new URLSearchParams(location.search).get('page')||'1')));if(next!==shownPage){shownPage=next;void render(next);}});
+}
 async function initialize(){const client=await membershipClient();if(!client){document.querySelectorAll('#online-record,#online-board,#online-section').forEach(element=>element.textContent='홈페이지 자료 연결을 준비 중입니다.');return;}
  try{const result=await client.from('church_cms_site').select('payload').eq('id','main').single();if(result.error)return;const settings=result.data.payload;const groups:Group[]=settings.menus?.groups?.length?settings.menus.groups:baseMenu.groups as Group[];navigation(groups);await slides(settings.slides??[]);
  const content=await client.rpc('read_church_content',{});if(content.error)return;const records=content.data??[];updateLists(records);updateArchiveCount(records);refreshPreviewLists(records,groups);await refreshHomeMoments(records,groups);await existingRecord(records);await genericPages(records,groups);
- const board=document.querySelector<HTMLElement>('[data-live-board]');if(board&&board.dataset.firstPage==='true'){const added=records.filter((record:any)=>record.kind==='post'&&record.boardId===board.dataset.liveBoard&&!/^\d+$/.test(record.id??'')&&!record.hidden);if(added.length)await fillLiveBoard(board,added);}
+ const board=document.querySelector<HTMLElement>('[data-live-board]');if(board)await paginateBoard(board,records);
  const study=document.querySelector<HTMLElement>('[data-study-board]');if(study)await studyBoard(study,records);
  }catch{/* The preserved static archive remains readable during a temporary connection failure. */}
 }

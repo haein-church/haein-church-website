@@ -30,7 +30,7 @@ const pageUrl=(n:number)=>`/boards/${board.id}/${n===1?'':n+'/'}`;
  </main>
  </>) : (<>
  <div class="page-heading"><p>{board.group}</p><h1>{board.name}</h1></div>
- <main class="board-wrap" data-live-board={board.id} data-first-page={current===1?'true':'false'}>
+ <main class="board-wrap" data-live-board={board.id} data-first-page={current===1?'true':'false'} data-page={current}>
   <nav class="board-nav" aria-label={`${board.group} 게시판`}>{siblings.map(item=><a href={menuUrl(item)} aria-current={item.id===board.id?'page':undefined}>{item.name}</a>)}</nav>
   <section data-live-posts></section>
   {isBoardArchived(board.id)||count>0||board.id.startsWith('local-') ? <><div class="board-meta"><p>보관된 글 <strong>{count}</strong>개</p><a href="/boards/">전체 게시판 보기 →</a></div>{mediaBoard ? <div class="board-view" data-board-view><div class="view-switch" role="group" aria-label="보기 방식"><button type="button" data-view="grid" aria-pressed="true">사진으로 보기</button><button type="button" data-view="list" aria-pressed="false">목록으로 보기</button></div><div data-view-panel="grid"><PostGrid items={items}/></div><div data-view-panel="list" hidden><BoardList items={items}/></div></div> : <BoardList items={items}/>}</> : <section class="archive-pending"><h2>기존 홈페이지의 자료를 정리하고 있습니다.</h2><p>이 게시판의 글은 온맘닷컴 홈페이지에서 확인하실 수 있습니다.</p><a href={board.url} target="_blank" rel="noopener noreferrer">기존 {board.name} 게시판 보기 ↗</a></section>}
@@ -54,4 +54,29 @@ const pageUrl=(n:number)=>`/boards/${board.id}/${n===1?'':n+'/'}`;
 .board-view{display:block}.view-switch{display:flex;gap:.5rem;margin:0 0 1.25rem}.view-switch button{padding:.5rem .95rem;border:1px solid #d9e2ee;border-radius:6px;background:#fff;color:#315f89;font-size:.85rem;cursor:pointer}.view-switch button[aria-pressed="true"]{background:#1a4fa0;border-color:#1a4fa0;color:#fff}
 .archive-pending{padding:2rem;background:#f5f7fa;border:1px solid #dce5ee;border-radius:8px;line-height:1.9}.archive-pending h2{font-size:1.15rem;color:#214c70}.archive-pending p{font-size:.9rem;color:#60738a;margin:.8rem 0}.archive-pending a{color:#1a4fa0;font-size:.9rem}
 .page-heading{background:#f0f5fc;padding:3rem max(1.5rem,calc((100% - 1040px)/2));border-bottom:1px solid #e1e8f4}.page-heading p{color:#587399;font-size:.9rem;margin-bottom:.5rem}.page-heading h1{color:#163c73;font-size:2.2rem}.board-wrap{max-width:1088px;margin:0 auto;padding:2rem 1.5rem 4rem}.board-nav{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:2.5rem}.board-nav a{padding:.55rem .9rem;border:1px solid #d9e2ee;border-radius:5px;font-size:.9rem}.board-nav a[aria-current]{background:#1a4fa0;border-color:#1a4fa0;color:white}.board-meta{display:flex;justify-content:space-between;margin:1rem 0;color:#667085;font-size:.9rem}.board-meta a{color:#1a4fa0}.pagination{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem;margin-top:2rem}.pagination a,.pagination span{padding:.5rem .8rem;border-radius:4px}.pagination a{border:1px solid #dbe3ed}.pagination a[aria-current]{background:#1a4fa0;color:white}
+</style>
+
+<!-- 새 글(DB)과 보관 자료를 합쳐 페이지를 넘길 때 쓰는 타일·목록·페이지 스타일 -->
+<style is:global>
+.board-tiles{list-style:none;display:grid;grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:.55rem;margin:0;padding:0}
+.board-tiles li{min-width:0}
+.board-tiles a{display:block;color:inherit;border-radius:8px}
+.board-tiles .thumb{position:relative;display:grid;place-items:center;aspect-ratio:1/1;background:#f2f0e9;border:1px solid #e4e0d5;border-radius:8px;overflow:hidden;transition:box-shadow .18s}
+.board-tiles a:hover .thumb,.board-tiles a:focus-visible .thumb{box-shadow:0 6px 18px #173d7126;border-color:#c9d3de}
+.board-tiles .thumb img,.board-tiles .thumb video{width:100%;height:100%;object-fit:contain;display:block}
+.board-tiles .thumb video{background:#0d1b1e}
+.board-tiles .play{position:absolute;inset:auto auto .4rem .4rem;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:#0f2233cc;color:#fff;font-size:.7rem}
+.board-tiles .count{position:absolute;inset:.35rem .35rem auto auto;background:#0f2233b3;color:#fff;font-size:.68rem;line-height:1;padding:.25rem .4rem;border-radius:10px}
+.board-tiles .no-thumb{font-size:.78rem;color:#7c8894}
+.board-rows{list-style:none;border-top:2px solid #1a4fa0;margin:0;padding:0}
+.board-rows li{border-bottom:1px solid #e6eaf0}
+.board-rows a{display:flex;gap:1rem;align-items:center;padding:1.15rem .7rem;line-height:1.6}
+.board-rows a:hover{background:#f4f7fd}
+.board-rows .title{flex:1;overflow-wrap:anywhere}
+.board-rows .date{font-size:.85rem;color:#788397;white-space:nowrap}
+.board-pages{display:flex;justify-content:center;flex-wrap:wrap;gap:.5rem;margin-top:2rem}
+.board-pages a,.board-pages span{padding:.5rem .8rem;border-radius:4px}
+.board-pages a{border:1px solid #dbe3ed}
+.board-pages a[aria-current]{background:#1a4fa0;color:#fff;border-color:#1a4fa0}
+@media(max-width:600px){.board-tiles{grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:.45rem}.board-rows a{flex-wrap:wrap;gap:.3rem}.board-rows .title{flex-basis:100%}.board-rows .date{font-size:.8rem}}
 </style>

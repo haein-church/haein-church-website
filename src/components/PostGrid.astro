@@ -60,32 +60,33 @@ const plain = (html: string) =>
     box.querySelectorAll('[data-close]').forEach(el => el.addEventListener('click', close));
     document.addEventListener('keydown', event => { if (event.key === 'Escape' && !box.hidden) close(); });
 
-    holder.querySelectorAll<HTMLAnchorElement>('[data-tile]').forEach(tile => {
-      tile.addEventListener('click', event => {
-        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-        event.preventDefault();
-        title.textContent = tile.dataset.title ?? '';
-        date.textContent = tile.dataset.date ?? '';
-        link.href = tile.dataset.href ?? '#';
-        const body = tile.dataset.text ?? '';
-        text.textContent = body.length > 260 ? body.slice(0, 260) + '…' : body;
-        media.replaceChildren();
-        let images: string[] = [];
-        try { images = JSON.parse(tile.dataset.images ?? '[]'); } catch { images = []; }
-        images.forEach(src => {
-          const img = document.createElement('img');
-          img.src = src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
-          media.append(img);
-        });
-        if (!images.length && tile.dataset.video) {
-          const video = document.createElement('video');
-          video.src = tile.dataset.video; video.controls = true; video.preload = 'metadata';
-          media.append(video);
-        }
-        box.hidden = false;
-        document.body.style.overflow = 'hidden';
-        box.querySelector<HTMLElement>('.lb-close')?.focus();
+    // 페이지를 넘겨 타일을 새로 그려도 미리보기가 열리도록 holder에서 클릭을 받는다.
+    holder.addEventListener('click', event => {
+      const tile = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('[data-tile]') : null;
+      if (!tile || !holder.contains(tile)) return;
+      if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      event.preventDefault();
+      title.textContent = tile.dataset.title ?? '';
+      date.textContent = tile.dataset.date ?? '';
+      link.href = tile.dataset.href ?? '#';
+      const body = tile.dataset.text ?? '';
+      text.textContent = body.length > 260 ? body.slice(0, 260) + '…' : body;
+      media.replaceChildren();
+      let images: string[] = [];
+      try { images = JSON.parse(tile.dataset.images ?? '[]'); } catch { images = []; }
+      images.forEach(src => {
+        const img = document.createElement('img');
+        img.src = src; img.alt = ''; img.loading = 'lazy'; img.decoding = 'async';
+        media.append(img);
       });
+      if (!images.length && tile.dataset.video) {
+        const video = document.createElement('video');
+        video.src = tile.dataset.video; video.controls = true; video.preload = 'metadata';
+        media.append(video);
+      }
+      box.hidden = false;
+      document.body.style.overflow = 'hidden';
+      box.querySelector<HTMLElement>('.lb-close')?.focus();
     });
   });
 </script>

@@ -40,6 +40,7 @@ __pycache__/
 # 이미지·영상 원본은 계속 저장소에서 제외하고 R2/드라이브에 둔다.
 public/onmam-assets/
 public/cms/
+public/boards/
 .pnpm-store/
 supabase/.temp/
 
