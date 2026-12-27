@@ -48,9 +48,44 @@ async function genericPages(records:any[],groups:Group[]){const query=new URLSea
  const board=document.getElementById('online-board');if(board){const id=query.get('id');if(id===SARANG_HUB){location.replace('/sections/groups/');return;}const item=groups.flatMap(group=>group.children).find(item=>item.kind==='board'&&item.id===id);board.querySelector('h1')!.textContent=item?.name??'게시판';await listPosts(board.querySelector('[data-live-posts]')!,records.filter(record=>record.boardId===id),false);}
  const section=document.getElementById('online-section');if(section){const group=groups.find(group=>group.slug===query.get('id'));section.replaceChildren();if(!group){section.append(node('p','메뉴를 찾지 못했습니다.'));return;}section.append(node('h1',group.name),node('p',group.description));for(const item of group.children.filter(item=>item.visible!==false)){const link=node('a',item.name+' →');link.href=itemUrl(item);link.className='live-menu-link';section.append(link);}}
 }
+function refreshPreviewLists(records:any[],groups:Group[]){
+ const byKey=new Map(records.map((record:any)=>[record.key,record]));
+ const boardName=(id:string)=>groups.flatMap(group=>group.children).find(item=>item.kind==='board'&&item.id===id)?.name??'';
+ const isNew=(record:any)=>record.kind==='post'&&!/^\d+$/.test(String(record.id??''))&&!record.hidden;
+ const applyEdits=(row:HTMLElement)=>{const record:any=byKey.get(row.dataset.postKey??'');if(record?.hidden)return false;if(record){const title=row.querySelector('.title');if(title&&record.title)title.textContent=record.title;const date=row.querySelector('.date');if(date&&record.date!==undefined)date.textContent=record.date??'';}return true;};
+ const cloneRow=(template:HTMLElement,record:any,name:string)=>{const row=template.cloneNode(true) as HTMLElement;row.hidden=false;row.dataset.postKey=record.key;if(record.boardId)row.dataset.boardId=String(record.boardId);const link=row.querySelector('a');if(link)link.href=postUrl(record);const title=row.querySelector('.title');if(title)title.textContent=record.title??'';const date=row.querySelector('.date');if(date)date.textContent=record.date??'';const board=row.querySelector('.board');if(board&&name)board.textContent=name;return row;};
+ const sortTrim=(items:{row:HTMLElement;date:string;order:number}[],limit:number)=>items.sort((a,b)=>b.date.localeCompare(a.date)||a.order-b.order).slice(0,Number.isFinite(limit)&&limit>0?limit:items.length).map(item=>item.row);
+ // 게시판 하나만 보여 주는 미리보기(홈·주일설교 페이지)
+ document.querySelectorAll<HTMLElement>('[data-board-preview]').forEach(container=>{
+  const boardId=container.dataset.boardPreview??'';const limit=Number(container.dataset.previewLimit||4);
+  const list=container.querySelector<HTMLElement>('ul.post-list');
+  const staticRows=Array.from(container.querySelectorAll<HTMLElement>('li[data-post-key]'));
+  const added=postSort(records.filter((record:any)=>record.kind==='post'&&String(record.boardId)===boardId&&isNew(record)));
+  if(!list){if(added.length){const pending=container.querySelector('.pending');if(pending)pending.remove();container.append(liveRowList(added.slice(0,limit)));}return;}
+  const template=staticRows[0]?.cloneNode(true) as HTMLElement|null;
+  const items:{row:HTMLElement;date:string;order:number}[]=[];
+  staticRows.forEach((row,index)=>{if(!applyEdits(row))return;items.push({row,date:(row.querySelector('.date')?.textContent??'').trim(),order:index});});
+  let order=items.length;
+  if(template)for(const record of added){items.push({row:cloneRow(template,record,record.boardName??boardName(boardId)),date:String(record.date??''),order:order++});}
+  list.replaceChildren(...sortTrim(items,limit));
+ });
+ // 여러 게시판을 모아 보여 주는 '함께 나누는 이야기'(섹션 전체보기)
+ document.querySelectorAll<HTMLElement>('[data-recent-posts]').forEach(container=>{
+  const list=container.querySelector<HTMLElement>('ul.post-list');if(!list)return;
+  const limit=Number(container.dataset.recentLimit||10);
+  const boardIds=(container.dataset.recentBoards??'').split(',').filter(Boolean);
+  const staticRows=Array.from(list.querySelectorAll<HTMLElement>('li[data-post-key]'));
+  const template=staticRows[0]?.cloneNode(true) as HTMLElement|null;if(!template)return;
+  const items:{row:HTMLElement;date:string;order:number}[]=[];
+  staticRows.forEach((row,index)=>{if(!applyEdits(row))return;items.push({row,date:(row.querySelector('.date')?.textContent??'').trim(),order:index});});
+  let order=items.length;
+  for(const record of postSort(records.filter((record:any)=>isNew(record)&&boardIds.includes(String(record.boardId))))){items.push({row:cloneRow(template,record,boardName(String(record.boardId))),date:String(record.date??''),order:order++});}
+  list.replaceChildren(...sortTrim(items,limit));
+ });
+}
 async function initialize(){const client=await membershipClient();if(!client){document.querySelectorAll('#online-record,#online-board,#online-section').forEach(element=>element.textContent='홈페이지 자료 연결을 준비 중입니다.');return;}
  try{const result=await client.from('church_cms_site').select('payload').eq('id','main').single();if(result.error)return;const settings=result.data.payload;const groups:Group[]=settings.menus?.groups?.length?settings.menus.groups:baseMenu.groups as Group[];navigation(groups);await slides(settings.slides??[]);
- const content=await client.rpc('read_church_content',{});if(content.error)return;const records=content.data??[];updateLists(records);updateArchiveCount(records);await existingRecord(records);await genericPages(records,groups);
+ const content=await client.rpc('read_church_content',{});if(content.error)return;const records=content.data??[];updateLists(records);updateArchiveCount(records);refreshPreviewLists(records,groups);await existingRecord(records);await genericPages(records,groups);
  const board=document.querySelector<HTMLElement>('[data-live-board]');if(board&&board.dataset.firstPage==='true'){const added=records.filter((record:any)=>record.kind==='post'&&record.boardId===board.dataset.liveBoard&&!/^\d+$/.test(record.id??'')&&!record.hidden);if(added.length)await fillLiveBoard(board,added);}
  const study=document.querySelector<HTMLElement>('[data-study-board]');if(study)await studyBoard(study,records);
  }catch{/* The preserved static archive remains readable during a temporary connection failure. */}
