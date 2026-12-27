@@ -72,10 +72,10 @@ import Layout from '../../layouts/Layout.astro';
     <!-- 가입 신청 목록 -->
     <div class="requests-section">
       <div class="requests-header">
-        <h2>회원가입 승인 관리</h2>
+        <h2>회원 관리</h2>
         <span id="pendingBadge" class="badge hidden"></span>
       </div>
-      <p class="review-help">이름과 가입 인사를 확인한 뒤 승인해 주세요. 승인 결과는 회원의 ‘내 가입 상태’에 반영됩니다.</p>
+      <p class="review-help">이름과 가입 인사를 확인한 뒤 승인·반려해 주세요. 승인된 회원은 <strong>부관리자로 승격</strong>하거나 <strong>퇴출</strong>할 수 있습니다(주 관리자만). 처리 결과는 회원의 ‘내 가입 상태’에 바로 반영됩니다.</p>
       <div class="review-tools"><label>처리 상태 <select id="statusFilter"><option value="pending">승인 대기</option><option value="approved">승인 완료</option><option value="rejected">승인 거절</option><option value="all">전체</option></select></label><button id="refreshRequests" type="button">새로고침</button></div>
       <p id="reviewMessage" role="status" aria-live="polite"></p>
       <div id="requestsList" aria-live="polite">
@@ -97,9 +97,12 @@ import Layout from '../../layouts/Layout.astro';
   const badge = document.getElementById('pendingBadge')!;
   const message = document.getElementById('reviewMessage')!;
   const filter = document.getElementById('statusFilter') as HTMLSelectElement;
-  type JoinRequest = { id: string; name: string; email: string; message: string; status: MembershipStatus; created_at: string; reviewed_at: string | null };
+  type JoinRequest = { id: string; user_id: string; name: string; email: string; message: string; status: MembershipStatus; created_at: string; reviewed_at: string | null };
   let requests: JoinRequest[] = [];
   let busy = false;
+  let isMasterUser = false;
+  let adminEmails = new Set<string>();
+  let reloadAdmins: () => Promise<void> = async () => {};
 
   // User content is rendered with textContent, never HTML interpolation.
   function text(tag: string, value: string, className: string) {
@@ -130,6 +133,17 @@ import Layout from '../../layouts/Layout.astro';
           button.addEventListener('click', () => review(request, decision)); actions.append(button);
         }
       }
+      // 승인된 회원: 주 관리자는 부관리자로 승격하거나 퇴출할 수 있다.
+      if (request.status === 'approved' && isMasterUser) {
+        if (!adminEmails.has(String(request.email).toLowerCase())) {
+          const promote = document.createElement('button'); promote.type = 'button'; promote.className = 'btn-promote';
+          promote.textContent = '부관리자로 승격'; promote.disabled = busy;
+          promote.addEventListener('click', () => memberAction(request, 'promote')); actions.append(promote);
+        }
+        const expel = document.createElement('button'); expel.type = 'button'; expel.className = 'btn-expel';
+        expel.textContent = '퇴출'; expel.disabled = busy;
+        expel.addEventListener('click', () => memberAction(request, 'expel')); actions.append(expel);
+      }
       row.append(info, actions); container.append(row);
     }
   }
@@ -138,7 +152,7 @@ import Layout from '../../layouts/Layout.astro';
     if (!client) throw new Error(connectionMessage);
     // RLS additionally restricts this list to designated administrators.
     const { data, error } = await client.from('join_requests')
-      .select('id,name,email,message,status,created_at,reviewed_at').order('created_at', { ascending: false });
+      .select('id,user_id,name,email,message,status,created_at,reviewed_at').order('created_at', { ascending: false });
     if (error) throw new Error('신청 목록을 불러오지 못했습니다. 연결 및 관리자 권한을 확인해 주세요.');
     requests = data ?? []; render();
   }
@@ -152,6 +166,27 @@ import Layout from '../../layouts/Layout.astro';
       if (error) throw new Error(['42501','22023','40001','P0002'].includes(error.code) ? error.message : '처리하지 못했습니다. 목록을 새로고침한 뒤 다시 시도해 주세요.');
       message.textContent = `${request.name}님 ${membershipStatus[decision]}.`;
       await loadRequests();
+    } catch (error) { message.textContent = error instanceof Error ? error.message : '연결하지 못했습니다. 다시 시도해 주세요.'; }
+    finally { busy = false; render(); }
+  }
+  // 승인된 회원을 부관리자로 승격하거나 퇴출한다. 실제 권한 검사는 DB 함수가 한다(주 관리자만).
+  async function memberAction(request: JoinRequest, action: 'promote' | 'expel') {
+    if (busy) return;
+    const ask = action === 'promote'
+      ? `${request.name}(${request.email})님을 부관리자로 승격할까요? 새 글·사진·파일 등록과 새 글 수정·삭제가 가능해집니다.`
+      : `${request.name}(${request.email})님을 퇴출할까요? 회원 전용 자료 열람 권한이 사라지고, 관리자였다면 부관리자 권한도 함께 내려갑니다.`;
+    if (!confirm(ask)) return;
+    busy = true; render(); message.textContent = '처리 중...';
+    try {
+      const client = await membershipClient();
+      if (!client) throw new Error(connectionMessage);
+      const rpc = action === 'promote' ? 'promote_church_member' : 'expel_church_member';
+      const { error } = await client.rpc(rpc, { target: request.user_id });
+      if (error) throw new Error(/[가-힣]/.test(error.message) && error.code !== 'PGRST202' ? error.message : '처리하지 못했습니다. 잠시 후 다시 시도해 주세요.');
+      message.textContent = action === 'promote' ? `${request.name}님을 부관리자로 승격했습니다.` : `${request.name}님을 퇴출했습니다.`;
+      if (action === 'promote') adminEmails.add(String(request.email).toLowerCase());
+      await loadRequests();
+      await reloadAdmins();
     } catch (error) { message.textContent = error instanceof Error ? error.message : '연결하지 못했습니다. 다시 시도해 주세요.'; }
     finally { busy = false; render(); }
   }
@@ -238,6 +273,7 @@ import Layout from '../../layouts/Layout.astro';
     section.hidden = false;
     const masterResult = await client.rpc('is_church_master');
     const isMaster = masterResult.data === true;
+    isMasterUser = isMaster;
     form.hidden = !isMaster;
     if (isMaster) await initRequests(client);
 
@@ -245,6 +281,8 @@ import Layout from '../../layouts/Layout.astro';
       const { data, error } = await client.rpc('list_church_admins');
       list.replaceChildren();
       if (error) { info.textContent = '관리자 목록을 불러오지 못했습니다.'; return; }
+      adminEmails = new Set(((data ?? []) as { email: string }[]).map(row => String(row.email).toLowerCase()));
+      render();
       for (const row of (data ?? []) as { user_id: string; email: string; is_master: boolean }[]) {
         const item = document.createElement('li');
         item.append(document.createTextNode(row.email + (row.is_master ? '  (주 관리자)' : '')));
@@ -282,6 +320,7 @@ import Layout from '../../layouts/Layout.astro';
       await renderAdmins();
     });
 
+    reloadAdmins = renderAdmins;
     await renderAdmins();
   }
 
@@ -359,4 +398,12 @@ import Layout from '../../layouts/Layout.astro';
   .btn-approve:disabled { background: #aaa; cursor: not-allowed; }
   .btn-reject { background: #fee2e2; color: #dc2626; }
   .btn-reject:hover { background: #fecaca; }
+  .btn-promote, .btn-expel { padding: 0.4rem 0.9rem; border: none; border-radius: 6px; font-size: 0.85rem; font-weight: 600; cursor: pointer; }
+  .btn-promote { background: #e0edff; color: #1a4fa0; }
+  .btn-promote:hover { background: #cfe2ff; }
+  .btn-expel { background: #fee2e2; color: #b91c1c; }
+  .btn-expel:hover { background: #fecaca; }
+  .btn-promote:disabled, .btn-expel:disabled { opacity: 0.5; cursor: not-allowed; }
+  .request-item.removed { border-left: 4px solid #6b7280; background: #f3f4f6; opacity: 0.8; }
+  .status-badge.removed { background: #e5e7eb; color: #374151; }
 </style>
