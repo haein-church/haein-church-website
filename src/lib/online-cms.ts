@@ -12,7 +12,7 @@ export async function onlineCmsClient(){
  if(!await requireAdministrator(client))throw new Error('관리자 로그인이 필요합니다.');
  return client;
 }
-async function originals(){if(!catalog){const response=await fetch('/cms/catalog.json');if(!response.ok)throw new Error('원본 자료 목록을 준비하지 못했습니다.');catalog=(await response.json()).records;}return catalog!;}
+async function originals(){if(!catalog){const response=await fetch('/cms/catalog.json');if(!response.ok||!(response.headers.get('content-type')??'').includes('json'))throw new Error('원본 자료 목록을 준비하지 못했습니다.');catalog=(await response.json()).records;}return catalog!;}
 async function editRows(){const rows:any[]=[];for(let start=0;;start+=1000){const part=checked(await client!.from('church_cms_edits').select('source_key,payload').order('source_key').range(start,start+999));rows.push(...part);if(part.length<1000)return rows;}}
 async function site(){return checked(await client!.from('church_cms_site').select('payload,revision').eq('id','main').single());}
 export async function onlineCmsRequest(path:string,input:any={}){
