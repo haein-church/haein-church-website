@@ -83,9 +83,37 @@ function refreshPreviewLists(records:any[],groups:Group[]){
   list.replaceChildren(...sortTrim(items,limit));
  });
 }
+async function refreshHomeMoments(records:any[],groups:Group[]){
+ const box=document.querySelector<HTMLElement>('[data-home-moments]');if(!box)return;
+ const cards=Array.from(box.querySelectorAll<HTMLElement>('a'));if(!cards.length)return;
+ const boardId=box.dataset.homeMoments??'';
+ const template=cards[0].cloneNode(true) as HTMLElement;
+ const byKey=new Map(records.map((record:any)=>[record.key,record]));
+ const items:{date:string;order:number;card:HTMLElement}[]=[];
+ let order=0;
+ for(const card of cards){
+  const match=(card.getAttribute('href')??'').match(/^\/posts\/(\d+)\/(\d+)\/$/);if(!match)continue;
+  const record:any=byKey.get(`post-${match[1]}-${match[2]}`);if(record?.hidden)continue;
+  if(record){const title=card.querySelector('h3');if(title&&record.title)title.textContent=record.title;const time=card.querySelector('time');if(time&&record.date!==undefined){time.textContent=record.date??'';time.setAttribute('datetime',record.date??'');}}
+  items.push({date:(card.querySelector('time')?.textContent??'').trim(),order:order++,card});
+ }
+ const added=postSort(records.filter((record:any)=>record.kind==='post'&&String(record.boardId)===boardId&&!/^\d+$/.test(String(record.id??''))&&!record.hidden));
+ for(const record of added){
+  const file=(record.addedFiles??[]).find((item:any)=>isImageMedia(item));if(!file)continue;
+  const url=await resolveMediaUrl(file.url??'');if(!url)continue;
+  const card=template.cloneNode(true) as HTMLElement;card.setAttribute('href',postUrl(record));
+  const image=card.querySelector('img');if(image){image.src=url;image.alt='';}
+  const label=card.querySelector('.moment-board');if(label)label.textContent=record.boardName??groups.flatMap(group=>group.children).find(item=>item.kind==='board'&&item.id===boardId)?.name??'';
+  const title=card.querySelector('h3');if(title)title.textContent=record.title??'';
+  const time=card.querySelector('time');if(time){time.textContent=record.date??'';time.setAttribute('datetime',record.date??'');}
+  items.push({date:String(record.date??''),order:order++,card});
+ }
+ items.sort((a,b)=>b.date.localeCompare(a.date)||a.order-b.order);
+ box.replaceChildren(...items.slice(0,3).map(item=>item.card));
+}
 async function initialize(){const client=await membershipClient();if(!client){document.querySelectorAll('#online-record,#online-board,#online-section').forEach(element=>element.textContent='홈페이지 자료 연결을 준비 중입니다.');return;}
  try{const result=await client.from('church_cms_site').select('payload').eq('id','main').single();if(result.error)return;const settings=result.data.payload;const groups:Group[]=settings.menus?.groups?.length?settings.menus.groups:baseMenu.groups as Group[];navigation(groups);await slides(settings.slides??[]);
- const content=await client.rpc('read_church_content',{});if(content.error)return;const records=content.data??[];updateLists(records);updateArchiveCount(records);refreshPreviewLists(records,groups);await existingRecord(records);await genericPages(records,groups);
+ const content=await client.rpc('read_church_content',{});if(content.error)return;const records=content.data??[];updateLists(records);updateArchiveCount(records);refreshPreviewLists(records,groups);await refreshHomeMoments(records,groups);await existingRecord(records);await genericPages(records,groups);
  const board=document.querySelector<HTMLElement>('[data-live-board]');if(board&&board.dataset.firstPage==='true'){const added=records.filter((record:any)=>record.kind==='post'&&record.boardId===board.dataset.liveBoard&&!/^\d+$/.test(record.id??'')&&!record.hidden);if(added.length)await fillLiveBoard(board,added);}
  const study=document.querySelector<HTMLElement>('[data-study-board]');if(study)await studyBoard(study,records);
  }catch{/* The preserved static archive remains readable during a temporary connection failure. */}
