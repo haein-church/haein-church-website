@@ -9,6 +9,9 @@ const menu=JSON.parse(await readFile(resolve(root,'src/data/site-menu.json'),'ut
 let hidden=[];
 try{hidden=JSON.parse(await readFile(resolve(root,'src/data/hidden-records.json'),'utf8')).hidden??[];}catch{}
 const hiddenSet=new Set(hidden);
+// 작성자 프로필 사진(아이콘)은 글 사진이 아니므로 색인에서도 뺀다(src/lib/avatar-filter.ts와 같은 목록).
+let avatarPaths=new Set();
+try{avatarPaths=new Set((JSON.parse(await readFile(resolve(root,'src/data/avatar-images.json'),'utf8')).paths??[]).map(String));}catch{}
 const assetBase=String(process.env.PUBLIC_ASSET_BASE??'').trim().replace(/\/+$/,'')||'https://haein-assets.pages.dev';
 const assetUrl=value=>String(value??'').startsWith('/onmam-assets/')?assetBase+value:String(value??'');
 
@@ -33,7 +36,7 @@ for(const id of allBoardIds){
   if(!media)return base;
   const files=post.files??[];
   const video=(files.find(file=>/\.(mp4|webm|mov|m4v|ogv)$/i.test(file.url??'')||/\.(mp4|webm|mov|m4v|ogv)$/i.test(file.name??''))??{}).url??'';
-  return {...base,images:(post.images??[]).filter(Boolean).map(assetUrl),video:video?assetUrl(video):'',text:plain(post.html).slice(0,400)};
+  return {...base,images:(post.images??[]).filter(Boolean).filter(url=>!avatarPaths.has(url)).map(assetUrl),video:video?assetUrl(video):'',text:plain(post.html).slice(0,400)};
  });
  const dir=resolve(root,'public/boards',id);
  await mkdir(dir,{recursive:true});
