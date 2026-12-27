@@ -26,8 +26,10 @@ export async function onlineCmsRequest(path:string,input:any={}){
  }
  if(path.startsWith('record?key=')){
   const key=decodeURIComponent(path.slice('record?key='.length));if(!/^(page|post)-[a-z0-9-]+$/.test(key))throw new Error('잘못된 자료 주소입니다.');
-  const {data:{session}}=await client.auth.getSession();
-  const base=await fetch('/cms/records/'+key+'.json',{headers:session?{Authorization:'Bearer '+session.access_token}:{}});const record=base.ok?await base.json():{};
+  // 새로 올린 자료(키에 -local-)는 원본 JSON 파일이 없다. 데이터베이스에 저장된 내용만 읽는다.
+  // 없는 주소는 홈페이지 HTML이 200으로 돌아올 수 있으므로(주소 새로고침 설정) JSON 응답일 때만 읽는다.
+  const isLocal=key.includes('-local-');let record:any={};
+  if(!isLocal){const {data:{session}}=await client.auth.getSession();const base=await fetch('/cms/records/'+key+'.json',{headers:session?{Authorization:'Bearer '+session.access_token}:{}});if(base.ok&&(base.headers.get('content-type')??'').includes('json')){try{record=await base.json();}catch{record={};}}}
   const edited=checked(await client.from('church_cms_edits').select('payload').eq('source_key',key).maybeSingle());
   return {record:{...record,...edited?.payload},revision:(await site()).revision};
  }

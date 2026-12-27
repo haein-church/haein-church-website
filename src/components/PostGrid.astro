@@ -15,7 +15,7 @@ const plain = (html: string) =>
       const video = videoUrl(post);
       const text = plain(post.html ?? '');
       return (
-        <li>
+        <li data-post-key={post.key}>
           <a href={postUrl(post)} data-tile title={post.title} aria-label={post.title}
              data-title={post.title} data-date={post.date ?? ''} data-href={postUrl(post)}
              data-images={JSON.stringify(images)} data-video={video ?? ''} data-text={text.slice(0, 400)}>

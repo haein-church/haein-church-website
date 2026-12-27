@@ -17,6 +17,18 @@ const path = Astro.url.pathname;
   </nav>
 </div>
 <script>
+ import { membershipClient } from '../lib/membership';
+ // 로그인한 상태면 오른쪽 위 회원 메뉴를 '로그인' 대신 '로그아웃'으로 보여 준다.
+ const loginLink = document.getElementById('loginNavBtn');
+ if (loginLink) {
+   const apply = (signed:boolean) => { loginLink.textContent = signed ? '로그아웃' : '로그인'; loginLink.setAttribute('href', signed ? '#' : '/login/'); loginLink.dataset.signed = signed ? '1' : '0'; };
+   membershipClient().then(client => {
+     if (!client) return;
+     client.auth.getSession().then(({ data }) => apply(Boolean(data.session)));
+     client.auth.onAuthStateChange((_event, session) => apply(Boolean(session)));
+     loginLink.addEventListener('click', async event => { if (loginLink.dataset.signed !== '1') return; event.preventDefault(); await client.auth.signOut(); location.reload(); });
+   }).catch(() => {});
+ }
  const menus = Array.from(document.querySelectorAll<HTMLDetailsElement>('.nav-group'));
  menus.forEach(menu => {
    menu.addEventListener('toggle', () => { if (menu.open) menus.forEach(other => { if(other !== menu) other.open = false; }); });
