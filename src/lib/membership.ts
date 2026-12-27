@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export const connectionMessage = '회원가입 서비스 연결을 준비 중입니다. 연결이 완료되면 신청할 수 있습니다.';
 export const membershipStatus = {
-  pending: '승인 대기', approved: '승인 완료', rejected: '승인 거절',
+  pending: '승인 대기', approved: '승인 완료', rejected: '승인 거절', removed: '회원 자격 해제',
 } as const;
 export type MembershipStatus = keyof typeof membershipStatus;
 

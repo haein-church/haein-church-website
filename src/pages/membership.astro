@@ -55,7 +55,7 @@ import Layout from '../layouts/Layout.astro';
         requestButton.disabled = true;
         const result = await client.rpc('request_church_admin');
         requestButton.disabled = false;
-        if (result.error) { requestText.textContent = result.error.message; return; }
+        if (result.error) { requestText.textContent = /[가-힣]/.test(result.error.message) ? result.error.message : '신청을 처리하지 못했습니다. 잠시 후 다시 시도해 주세요.'; return; }
         showStatus(result.data ?? 'pending');
       };
     }
@@ -68,6 +68,7 @@ import Layout from '../layouts/Layout.astro';
     document.getElementById('statusDescription')!.textContent = data.status === 'approved'
       ? '회원 승인이 완료되었습니다. 해인교회에 오신 것을 환영합니다.'
       : data.status === 'rejected' ? '가입 신청이 승인되지 않았습니다. 담당 관리자에게 문의해 주세요.'
+      : data.status === 'removed' ? '회원 자격이 해제되었습니다. 담당 관리자에게 문의해 주세요.'
       : '관리자가 신청 내용을 확인하고 있습니다. 승인 후 이 화면에 결과가 표시됩니다.';
     document.getElementById('memberName')!.textContent = data.name;
     document.getElementById('requestDate')!.textContent = new Date(data.created_at).toLocaleDateString('ko-KR');
