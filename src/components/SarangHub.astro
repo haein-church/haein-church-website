@@ -18,13 +18,8 @@ const siblings = parent?.children.filter(item => item.visible !== false) ?? [];
 <header class="church-heading"><p>{parent?.name ?? '부서·사랑방'}</p><h1>사랑방</h1></header>
 <main class="church-wrap" data-live-board={HUB_BOARD} data-first-page="true" data-page="1" data-board-hub="true">
   <nav aria-label={`${parent?.name ?? '부서·사랑방'} 메뉴`}>{siblings.map(item => <a href={menuUrl(item)} aria-current={item.id === HUB_BOARD ? 'page' : undefined}>{item.name}</a>)}</nav>
-  {/* 관리자 게시판에서 사랑방 메뉴에 올린 새 사진 글은 사랑방 방 사진처럼 타일로 먼저 보여 준다. */}
-  <section class="sarang-uploads" aria-label="사랑방 새 소식">
-    <h2>새로 올라온 사진</h2>
-    <div class="board-view" data-board-view>
-      <div data-view-panel="grid"></div>
-    </div>
-  </section>
+  {/* 관리자가 사랑방 게시판에 올린 사진을 자르거나 바꾸지 않고 이 자리에 그대로 보여 준다(2026-12-29 관리자 요청). */}
+  <section class="sarang-photo" data-sarang-photo hidden aria-label="사랑방 안내"></section>
   <section class="sarang-hub" aria-label="사랑방">
     <img class="sarang-deco sarang-deco-leaf" src="/brand/sarangbang/leaf-top.png" alt="" aria-hidden="true"/>
     <img class="sarang-deco sarang-deco-plant" src="/brand/sarangbang/leaf-bottom.png" alt="" aria-hidden="true"/>
@@ -41,9 +36,9 @@ const siblings = parent?.children.filter(item => item.visible !== false) ?? [];
           </li>
         ))}
       </ul>
-      <p class="sarang-back"><a href="/boards/">← 게시판으로</a></p>
     </div>
   </section>
+  <p class="sarang-back"><a href="/boards/">← 게시판으로</a></p>
 </main>
 <style>
   .church-heading{background:#f0f5fc;padding:3rem max(1.5rem,calc((100% - 1000px)/2));border-bottom:1px solid #e1e8f4}
@@ -60,11 +55,9 @@ const siblings = parent?.children.filter(item => item.visible !== false) ?? [];
   .sarang-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.35rem;padding:1rem .5rem .95rem;border-radius:20px;color:#0b462a;cursor:default}
   .sarang-card img{display:block;width:64px;height:64px;border-radius:6px}
   .sarang-card span{font-size:clamp(.82rem,1.5vw,1.02rem);font-weight:800;letter-spacing:-.03em;line-height:1.3;word-break:keep-all}
-  .sarang-uploads{display:none;margin:0 0 1.8rem}
-  .sarang-uploads:has(:global(ul)){display:block}
-  .sarang-uploads h2{font-size:1.1rem;color:#163c73;margin:0 0 .8rem}
-  .sarang-uploads :global(.board-tiles){grid-template-columns:repeat(auto-fill,minmax(132px,1fr));gap:.55rem;margin:0}
-  @media(max-width:600px){.sarang-uploads :global(.board-tiles){grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:.45rem}}
+  .sarang-photo{margin:0}
+  .sarang-photo img{display:block;width:100%;height:auto}
+  main[data-has-photo="true"] .sarang-hub{display:none}
   .sarang-back{max-width:980px;margin:2.2rem auto 0;text-align:left;position:relative;z-index:1}
   .sarang-back a{color:#0b462a;font-size:.95rem}
   .sarang-deco{position:absolute;pointer-events:none;user-select:none}

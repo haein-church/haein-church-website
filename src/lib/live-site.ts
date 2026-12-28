@@ -131,8 +131,19 @@ async function liveBoardItems(records:any[],id:string):Promise<BoardItem[]>{
 }
 // 게시판 목록 = 새 글(DB) + 보관 자료(빌드 색인). 한 페이지 15개로 숫자 페이지를 만들고,
 // 페이지 번호를 누르면 자리를 옮기지 않고 같은 화면에서 목록만 바꿔 그린다.
+// 사랑방 허브: 관리자가 사랑방 게시판에 올린 사진을 자르거나 바꾸지 않고 그대로(원래 비율) 보여 준다.
+async function hubPhoto(board:HTMLElement,records:any[],id:string){
+ const target=board.querySelector<HTMLElement>('[data-sarang-photo]');if(!target)return;
+ for(const record of postSort(records.filter((item:any)=>item.kind==='post'&&String(item.boardId)===id))){
+  const file=(record.addedFiles??[]).find((item:any)=>isImageMedia(item));if(!file)continue;
+  const url=await resolveMediaUrl(file.url??'');if(!url)continue;
+  const image=node('img');image.src=url;image.alt=record.title||'사랑방';image.loading='eager';image.decoding='async';
+  target.replaceChildren(image);target.hidden=false;board.dataset.hasPhoto='true';return;
+ }
+}
 async function paginateBoard(board:HTMLElement,records:any[]){
- const id=board.dataset.liveBoard??'';const page=Number(board.dataset.page||'1');
+ const id=board.dataset.liveBoard??'';if(board.dataset.boardHub==='true'){await hubPhoto(board,records,id);return;}
+ const page=Number(board.dataset.page||'1');
  const live=await liveBoardItems(records,id);
  if(page>1){if(live.length){const merged=Math.floor((live.length+(page-1)*BOARD_PER_PAGE)/BOARD_PER_PAGE)+1;if(merged!==page)location.replace('/boards/'+encodeURIComponent(id)+'/?page='+merged);}return;}
  if(!live.length)return;
